@@ -1,0 +1,6 @@
+# Preserve the exact URDF bytes recorded in the B0 checksum.
+dual_pgi.urdf -text diff whitespace=cr-at-eol
+*.stl binary
+*.pdf binary
+*.png binary
+*.STEP binary
