@@ -1,0 +1,13 @@
+# 本工程保留的四个仿真任务。
+gpu_ids: "0"
+jobs_per_gpu: 1
+num_workers: 1
+enable_remote: false
+policy_server_ip: 127.0.0.1
+policy_server_port: [18080, 18081, 18082, 18083]
+
+tasks:
+  - adjust_bottle
+  - handover_block
+  - lift_pot
+  - pick_dual_bottles

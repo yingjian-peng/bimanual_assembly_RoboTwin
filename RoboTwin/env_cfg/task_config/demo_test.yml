@@ -1,0 +1,39 @@
+# if you want to modify the config, please check the following tutorial first:
+# https://robotwin-platform.github.io/doc/usage/configurations.html
+render_freq: 0                  # 0 表示关闭可视化窗口
+episode_num: 50                  # 目标为 50 条成功轨迹
+use_seed: false                 # 是否仅回放已有种子
+save_freq: 15                   # 每隔15个仿真步保存一次数据
+embodiment: [aloha-agilex]      # 机器人实体配置
+language_num: 100                     # 语言数量
+eval_instruction: seen               # 评估指令类型
+domain_randomization:                # 域随机化配置
+  random_background: false           # 是否随机背景
+  cluttered_table: false             # 是否使用杂乱的桌面
+  clean_background_rate: 1           # 干净背景的比例
+  random_head_camera_dis: 0          # 头部相机距离的随机范围
+  random_table_height: 0             # 桌面高度的随机范围
+  random_light: false                # 是否随机光照
+  crazy_random_light_rate: 0         # 极端随机光照的概率
+camera:
+  head_camera_type: D435        # 头部相机类型
+  wrist_camera_type: D435       # 手腕相机类型
+  collect_head_camera: true     # 是否采集头部相机数据
+  collect_front_camera: false  # 固定前置相机，对应 cam_third_view
+  collect_wrist_camera: true    # 是否采集手腕相机数据
+data_type:
+  rgb: true                       # 是否采集RGB数据
+  third_view: false               # 是否采集第三视角数据
+  depth: false                    # 是否采集深度数据
+  pointcloud: false               # 是否采集点云数据
+  observer: false                 # 是否采集观察者视角数据
+  endpose: true                   # 是否采集末端位姿数据
+  qpos: true                      # 是否采集关节位姿数据
+  mesh_segmentation: false        # 是否采集网格分割数据
+  actor_segmentation: false       # 是否采集角色分割数据
+pcd_down_sample_num: 1024          # 点云下采样数量
+pcd_crop: true                     # 是否裁剪点云
+save_path: ./data                  # 数据保存路径
+clear_cache_freq: 5                # 清理缓存的频率
+collect_data: true                # 是否收集数据
+eval_video_log: true               # 是否记录评估视频

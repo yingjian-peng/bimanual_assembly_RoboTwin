@@ -1,0 +1,61 @@
+# 本机环境与缓存
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+*.log
+*.egg-info/
+.pytest_cache/
+
+# 实验输出、转换后的数据及模型参数
+processed_data/
+checkpoints/
+eval_result/
+outputs/
+*.hdf5
+*.h5
+*.ckpt
+*.safetensors
+*.pth
+*.pt
+*.npy
+*.npz
+*.pkl
+/XPolicyLab/policy/ACT/TASK_CONFIGS.json
+
+# XPolicyLab 本机工具配置与训练日志
+/XPolicyLab/.cursor/
+/XPolicyLab/.claude/
+/XPolicyLab/**/.DS_Store
+/XPolicyLab/**/train_out/
+/XPolicyLab/**/runs/
+/XPolicyLab/**/Log/
+/XPolicyLab/**/logs/
+
+# RoboTwin 本机采集数据，保留随源码维护的数据工具
+/RoboTwin/data/*
+!/RoboTwin/data/process_stuck.py
+!/RoboTwin/data/decode_image_bit.py
+
+# 下载的仿真资源与本机安装的运动规划库
+/RoboTwin/assets/*
+!/RoboTwin/assets/_download.py
+!/RoboTwin/assets/custom/
+/RoboTwin/envs/curobo/
+/RoboTwin/**/models/
+/RoboTwin/policy/weights/
+
+# RoboTwin 本机输出、缓存和临时配置
+/RoboTwin/**/result/
+/RoboTwin/**/eval_video/
+/RoboTwin/**/viewer_show.*
+/RoboTwin/**/.DS_Store
+/RoboTwin/**/*.zip
+/RoboTwin/**/*.bac
+/RoboTwin/**/doc/
+/RoboTwin/*.json*
+/RoboTwin/*.txt
