@@ -59,3 +59,9 @@ outputs/
 /RoboTwin/**/doc/
 /RoboTwin/*.json*
 /RoboTwin/*.txt
+
+# 双臂控制的本地数据、文档和绘图文件
+/dual_arm_control/data/
+/dual_arm_control/bata/
+/dual_arm_control/doex/
+/dual_arm_control/picture/
