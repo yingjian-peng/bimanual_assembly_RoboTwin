@@ -566,7 +566,10 @@ def validate_jobs(jobs: list[EvalJob]) -> list[str]:
             if not policy_entry.is_file():
                 errors.append(f"Policy eval script is missing: {policy_entry}")
             checked_policies.add(job.policy_name)
-        if not (ROBOTWIN_ROOT / "envs" / f"{job.task_name}.py").is_file():
+        if not job.task_name.isidentifier() or not any(
+            (ROBOTWIN_ROOT / "envs" / group / f"{job.task_name}.py").is_file()
+            for group in ("official", "custom")
+        ):
             errors.append(f"Unknown RoboTwin task: {job.task_name}")
         task_config = str(job.overrides.get("task_config", "demo_clean"))
         task_config_path = TASK_CONFIG_ROOT / f"{task_config}.yml"

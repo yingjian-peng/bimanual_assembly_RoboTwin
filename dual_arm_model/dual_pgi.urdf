@@ -6,6 +6,13 @@
         <parent link="world"/>
         <child link="base_desk_link"/>
     </joint>
+    <!-- B0 platform: base midpoint, +X toward UR3e, +Z up. -->
+    <link name="platform_frame"/>
+    <joint name="desk_to_platform_frame" type="fixed">
+        <parent link="base_desk_link"/>
+        <child link="platform_frame"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
     <link name="base_desk_link">
         <inertial>
             <origin xyz="0.007701672465 -0.3649298461 -0.4110529676" rpy="0 0 0"/>
@@ -752,11 +759,11 @@
             </geometry>
         </collision>
     </link>
+    <!-- PGI TCP: aligned with tool0, offset along its local +Z (metres). -->
     <joint name="right_pgi_tool_joint" type="fixed">
         <origin rpy="0 0 0" xyz="0 0 0.1614"/>
-        <parent link="right_pgi_base_link"/>
+        <parent link="ur3e_robottool0"/>
         <child link="right_pgi_tool_Link"/>
-        <axis xyz="0 0 0"/>
     </joint>
     <joint name="left_pgi_mount_joint" type="fixed">
         <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -870,11 +877,11 @@
             </geometry>
         </collision>
     </link>
+    <!-- PGI TCP: aligned with tool0, offset along its local +Z (metres). -->
     <joint name="left_pgi_tool_joint" type="fixed">
         <origin rpy="0 0 0" xyz="0 0 0.1614"/>
-        <parent link="left_pgi_base_link"/>
+        <parent link="ur3_robottool0"/>
         <child link="left_pgi_tool_Link"/>
-        <axis xyz="0 0 0"/>
     </joint>
     <joint name="stand_to_d435" type="fixed">
         <parent link="base_camera_link"/>

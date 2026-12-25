@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot name="ws20_plug_holder">
+    <!-- Base circle center, +Z up from the table. Mesh coordinates retain the original CAD assembly origin. -->
+    <link name="ws20_plug_holder">
+        <visual>
+            <origin xyz="0 0 0.005" rpy="0 1.5707963267948966 0"/>
+            <geometry><mesh filename="holder.stl"/></geometry>
+            <material name="holder"><color rgba="0.12 0.25 0.38 1"/></material>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0.005" rpy="0 1.5707963267948966 0"/>
+            <geometry><mesh filename="holder.stl"/></geometry>
+        </collision>
+    </link>
+</robot>

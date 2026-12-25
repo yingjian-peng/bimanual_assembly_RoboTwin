@@ -1,0 +1,33 @@
+{
+  "model_dir": "../../../../dual_arm_model",
+  "urdf": "dual_pgi.urdf",
+  "initial_pose": "pregrasp.json",
+  "wall": {
+    "center_m": [0, 0.42, 1.5],
+    "half_size_m": [3, 0.02, 1.5],
+    "color": [0.012, 0.035, 0.14]
+  },
+  "lighting": {
+    "ambient": [0.28, 0.30, 0.34],
+    "direction": [1, 1, -2],
+    "color": [0.72, 0.70, 0.67],
+    "brightness_range": [0.75, 1.25],
+    "tint_range": [-0.08, 0.08],
+    "azimuth_range_deg": [-45, 45]
+  },
+  "rgb": {
+    "resolution": [1280, 720],
+    "fov_deg": [69, 42],
+    "origin_in_cad_m": [0.0325, 0, -0.0043],
+    "mounts": {
+      "head_camera": "d435_link",
+      "left_camera": "left_d435_link",
+      "right_camera": "right_d435_link"
+    }
+  },
+  "table_height_world_m": 0.755,
+  "ws20": {
+    "plug": {"folder": "modules/ws20_plug", "platform_xy_m": [-0.15, -0.342], "wire_direction": [-0.94, -0.342]},
+    "socket": {"folder": "modules/ws20_socket", "platform_xy_m": [0.15, -0.342], "wire_direction": [0.94, 0.342]}
+  }
+}

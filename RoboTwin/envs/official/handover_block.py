@@ -1,8 +1,8 @@
-from ._base_task import Base_Task
-from .utils import *
+from envs._base_task import Base_Task
+from envs.utils import *
 import sapien
 import math
-from ._GLOBAL_CONFIGS import *
+from envs._GLOBAL_CONFIGS import *
 
 
 class handover_block(Base_Task):

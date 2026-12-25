@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot name="ws20_socket_connector">
+    <!-- Mating face center, +Z along the outward normal. Mesh coordinates retain the original CAD assembly origin. -->
+    <link name="ws20_socket_connector">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -1.5707963267948966 0"/>
+            <geometry><mesh filename="connector.stl"/></geometry>
+            <material name="connector"><color rgba="0.67 0.70 0.73 1"/></material>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 -1.5707963267948966 0"/>
+            <geometry><mesh filename="connector.stl"/></geometry>
+        </collision>
+    </link>
+</robot>

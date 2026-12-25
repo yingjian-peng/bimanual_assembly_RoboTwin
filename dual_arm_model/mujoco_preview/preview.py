@@ -1,5 +1,6 @@
 """Inspect static modules or the mounted arms in MuJoCo."""
 import argparse
+import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import mujoco
@@ -29,6 +30,22 @@ NAMES = [*CHAINS, *PARTS, *WS20_PARTS, *VISION, "head", "dual"]
 COLORS = ["0.69 0.78 0.86 1", "0.16 0.49 0.72 1", "0.35 0.42 0.49 1"]
 
 
+def launch_preview(model, data):
+    """Use MuJoCo's site frame for the static platform, also toggleable in the UI."""
+    import time
+    import mujoco.viewer
+
+    if not model.nsite:
+        return mujoco.viewer.launch(model, data)
+    with mujoco.viewer.launch_passive(model, data) as viewer:
+        with viewer.lock():
+            viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
+            viewer.opt.flags[mujoco.mjtVisFlag.mjVIS_CAMERA] = model.ncam > 0
+        while viewer.is_running():
+            viewer.sync()
+            time.sleep(1 / 60)
+
+
 def build(name, *, decorate=None, zero=False):
     scene = ET.Element("mujoco", model=name)
     ET.SubElement(scene, "compiler", angle="radian", eulerseq="XYZ")
@@ -55,7 +72,10 @@ def build(name, *, decorate=None, zero=False):
                 filename = f"{path.parent.parent.name}_{path.stem}_{i}.obj"
                 files[filename] = content
                 expected[filename] = count
-                ET.SubElement(asset, "mesh", name=filename, file=filename, inertia="shell")
+                mesh = ET.SubElement(asset, "mesh", name=filename, file=filename)
+                # MuJoCo 3.2 lacks per-mesh inertia modes. These meshes are visual only.
+                if hasattr(mujoco, "mjtMeshInertia"):
+                    mesh.set("inertia", "shell")
                 ET.SubElement(parent, "geom", type="mesh", mesh=filename, contype="0",
                               conaffinity="0", rgba=color, **pose)
             if not any(key.startswith(path.parent.parent.name + "_" + path.stem + "_") for key in expected):
@@ -92,13 +112,11 @@ def build(name, *, decorate=None, zero=False):
         links = {link.get("name"): link for link in source.findall("link")}
         prefix = {"ur3": "ur3_", "ur3e": "ur3e_", "pgi": "right_pgi_"}.get(name)
 
-        initial = {}
-        if name in ("dual", "ur3", "ur3e") and not zero:
-            for line in (ROOT / "references/official/ur/initial_positions.yaml").read_text(encoding="utf-8-sig").splitlines():
-                line = line.split("#", 1)[0].strip()
-                if line.strip():
-                    key, value = line.split(":")
-                    initial[key] = float(value)
+        if name in ("dual", "ur3", "ur3e"):
+            config = json.loads((ROOT / "pregrasp.json").read_text(encoding="utf-8"))
+            initial = config["joints"]
+            if name == "dual":
+                ET.SubElement(lighting, "scale", framelength="2.1", framewidth="0.06")
 
         def visit(parent, link, **pose):
             body = parent if link == "world" else ET.SubElement(parent, "body", name=link, **pose)
@@ -117,13 +135,17 @@ def build(name, *, decorate=None, zero=False):
                     continue
                 child = joint.find("child").get("link")
                 if name == "dual":
+                    if child == "platform_frame":
+                        ET.SubElement(body, "site", name=child, size="0.0001",
+                                      rgba="1 1 1 1", **transform(joint))
+                        continue
                     if child not in ("base_desk_link", "base_connector_link") and not child.startswith(("ur3_", "ur3e_")):
                         continue
                 elif not (child.startswith(prefix) if prefix else child == "base_connector_link"):
                     continue
                 angle = 0
                 if not zero and joint.get("type") in ("revolute", "continuous"):
-                    angle = initial[joint.get("name").split("_robot")[-1]]
+                    angle = initial[joint.get("name")]
                 if angle:
                     frame = ET.SubElement(body, "body", **transform(joint))
                     visit(frame, child, axisangle=joint.find("axis").get("xyz") + f" {angle}")
@@ -155,6 +177,5 @@ if __name__ == "__main__":
             model, data = build(name)
             print(name, model.ngeom, "meshes", model.mesh_facenum.sum(), "triangles")
     else:
-        import mujoco.viewer
         model, data = build(args.module, zero=args.zero)
-        mujoco.viewer.launch(model, data)
+        launch_preview(model, data)

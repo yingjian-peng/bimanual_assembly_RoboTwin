@@ -1,0 +1,87 @@
+{
+  "contact_offset_m": 0.0001,
+  "grasp_preview": {
+    "physics": {"substeps": 40, "slip_m": 0.003, "loss_frames": 3, "settle_s": 1.0},
+    "approach_m": 0.130,
+    "tcp_height_m": 0.030,
+    "approach_clearance_m": 0.002,
+    "light_contact_m": 0.020,
+    "light_deflection_m": 0.002,
+    "gripper": {
+      "command": {"position": 260, "velocity": 50, "force": 50},
+      "calibrated": false,
+      "stroke_m": 0.080, "zero_gap_m": 0.048,
+      "finger_speed_m_s": 0.057142857, "normal_at_force_50_N": 12.0
+    },
+    "pad": {
+      "calibrated": false,
+      "thickness_m": 0.0035,
+      "stiffness_N_m": 40000,
+      "static_friction": 0.70, "dynamic_friction": 0.50
+    },
+    "alternatives_m_deg": [[0.030, -8], [0.030, 8], [0.032, 0], [0.034, 0]],
+    "lift_m": 0.040,
+    "tool_roll_deg": {"left": -20, "right": -20}
+  },
+  "cable": {
+    "calibrated": false,
+    "damping_time_s": 0.018,
+    "sleeve": {
+      "material": "PVC", "length_m": 0.020, "elements": 4,
+      "EI_Nm2": 0.00035, "mass_per_m_kg": 0.125, "rgb": [0.065, 0.073, 0.082]
+    },
+    "wire": {
+      "material": "PVC_jacketed_shielded_cable", "reference": "RVVP 12x0.2 mm²", "cad_length_m": 0.025, "length_m": 0.200, "elements": 20,
+      "EI_Nm2": 0.0014, "mass_per_m_kg": 0.0825, "rgb": [0.026, 0.029, 0.034]
+    }
+  },
+  "holder_material": {
+    "name": "ABS",
+    "calibrated": false,
+    "static_friction": 0.4,
+    "dynamic_friction": 0.3,
+    "restitution": 0.05
+  },
+  "plug": {
+    "arm": "left",
+    "scale": [1.0, 1.0, 1.0],
+    "connector": {
+      "material": "aluminum_alloy",
+      "calibrated": false,
+      "mass_kg": 0.045, "com_m": [0, 0, -0.0275], "inertia_kg_m2": [0.000013, 0.000013, 0.0000027],
+      "static_friction": null, "dynamic_friction": null, "restitution": null
+    },
+    "holder": {
+      "fixed": true, "material": "ABS",
+      "clip": {
+        "calibrated": false,
+        "root_radius_m": 0.015,
+        "pivot_depth_m": 0.004,
+        "max_angle_deg": 6.0,
+        "stiffness_Nm_rad": 0.5,
+        "damping_Nms_rad": 0.015
+      }
+    }
+  },
+  "socket": {
+    "arm": "right",
+    "scale": [1.0, 1.0, 1.0],
+    "connector": {
+      "material": "aluminum_alloy",
+      "calibrated": false,
+      "mass_kg": 0.045, "com_m": [0, 0, -0.0275], "inertia_kg_m2": [0.000013, 0.000013, 0.0000027],
+      "static_friction": null, "dynamic_friction": null, "restitution": null
+    },
+    "holder": {
+      "fixed": true, "material": "ABS",
+      "clip": {
+        "calibrated": false,
+        "root_radius_m": 0.015,
+        "pivot_depth_m": 0.004,
+        "max_angle_deg": 6.0,
+        "stiffness_Nm_rad": 0.5,
+        "damping_Nms_rad": 0.015
+      }
+    }
+  }
+}
