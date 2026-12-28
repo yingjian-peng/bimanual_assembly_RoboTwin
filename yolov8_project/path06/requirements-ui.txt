@@ -1,4 +1,0 @@
-PyQt5>=5.15
-# UI uses PyQt for all windows; headless OpenCV avoids loading a second Qt build.
-numpy==1.26.4
-opencv-python-headless==4.11.0.86

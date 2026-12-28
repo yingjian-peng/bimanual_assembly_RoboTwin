@@ -1,8 +1,0 @@
-# Camera intrinsics captured from RealSense color stream.
-image_width: 640
-image_height: 480
-camera_matrix:
-  - [607.380493164, 0, 324.320953369]
-  - [0, 607.458374023, 246.117843628]
-  - [0, 0, 1]
-distortion_coeffs: [0, 0, 0, 0, 0]
