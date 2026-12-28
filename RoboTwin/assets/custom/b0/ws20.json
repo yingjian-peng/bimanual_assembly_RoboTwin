@@ -15,7 +15,7 @@
     },
     "pad": {
       "calibrated": false,
-      "thickness_m": 0.0035,
+      "geometry": "pgi_pad.json",
       "stiffness_N_m": 40000,
       "static_friction": 0.70, "dynamic_friction": 0.50
     },

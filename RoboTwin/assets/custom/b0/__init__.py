@@ -55,7 +55,11 @@ def _add_environment(scene, cfg, light_seed):
         angle = rng.uniform(*light["azimuth_range_deg"])
         direction = Rotation.from_euler("z", angle, degrees=True).apply(direction)
     scene.set_ambient_light(ambient)
-    scene.add_directional_light(direction, color, shadow=True)
+    # 将阴影贴图集中在工作台附近，保留夹指与接插件的小尺度阴影。
+    scene.add_directional_light(direction, color, shadow=True, position=[0, -0.2, 1],
+                                shadow_scale=1.5, shadow_map_size=4096)
+    scene.add_directional_light(light["fill_direction"], light["fill_color"], shadow=False)
+    scene.add_directional_light([-1, -0.6, -0.65], [1.10, 1.14, 1.19], shadow=False)
 
 
 def load_b0(scene, *, light_seed=None, cable_seed=None):
@@ -81,14 +85,16 @@ def load_b0(scene, *, light_seed=None, cable_seed=None):
     robot.set_qpos([joints[j.name] for j in robot.active_joints])
     sync_fingers(scene, robot)
     links = {link.name: link for link in robot.links}
-    cameras = _mount_rgb(scene, links, ElementTree.parse(urdf), cfg["rgb"])
+    rgb = json.loads((root / cfg["rgb_config"]).read_text(encoding="utf-8"))
+    cameras = _mount_rgb(scene, links, ElementTree.parse(urdf), rgb)
 
     platform = platform_frame(robot)
     from .clips import Clip, WS20Parts
     from .cable import Cable
     parts = WS20Parts()
     from .collision import FingerPads
-    parts.pads = FingerPads(scene, robot, ws20["grasp_preview"]["pad"])
+    pad_path = root / ws20["grasp_preview"]["pad"]["geometry"]
+    parts.pads = FingerPads(scene, robot, json.loads(pad_path.read_text(encoding="utf-8")))
     rng = np.random.default_rng(cable_seed)
     parts.yaw_deg = {}
     for name, spec in cfg["ws20"].items():

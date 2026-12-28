@@ -1,0 +1,20 @@
+{
+  "resolution": [
+    1280,
+    720
+  ],
+  "fov_deg": [
+    69,
+    42
+  ],
+  "origin_in_cad_m": [
+    0.0325,
+    0,
+    -0.0043
+  ],
+  "mounts": {
+    "head_camera": "d435_link",
+    "left_camera": "left_d435_link",
+    "right_camera": "right_d435_link"
+  }
+}

@@ -1,16 +1,10 @@
-﻿"""Static full-platform inspection using the original CAD assembly frames."""
+﻿"""Static full-platform inspection from the shared robot URDF."""
 import argparse
-from math import radians, tan
+import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import mujoco
-from preview import MODULES, build, launch_preview, D435, HEAD_POSE, WRIST_POSE
-
-
-# RealSense _d435.urdf.xacro nominal extrinsics, expressed in D435_Solid.stl.
-# CAD +X is ROS camera-link +Y, +Y is up, +Z points out of the lens.
-D435_DEPTH_CAD = (0.0175, 0.0, -(0.0042 + 0.0001))
-D435_RGB_CAD = (D435_DEPTH_CAD[0] + 0.015, 0.0, D435_DEPTH_CAD[2])
+from preview import ROOT, build, launch_preview, numbers
 
 
 def add_environment(scene):
@@ -48,57 +42,34 @@ def assemble(scene, files):
     scene.set("model", "UR3 + UR3e | Dual PGI | 3 D435")
     scene.find("statistic").attrib.update(center="0 -0.32 0.66", extent="1.54")
     scene.find("visual/global").attrib.update(azimuth="70", elevation="-10", offwidth="1440", offheight="1080")
-    asset = scene.find("asset")
-    world = scene.find("worldbody")
 
-    def part(body, path, color, **pose):
-        key = path.replace("/", "_")
-        if key + ".stl" not in files:
-            files[key + ".stl"] = (MODULES / (path + ".stl")).read_bytes()
-            ET.SubElement(asset, "mesh", name=key, file=key + ".stl")
-        ET.SubElement(body, "geom", type="mesh", mesh=key, rgba=color + " 1",
-                      contype="0", conaffinity="0", **pose)
 
-    dark = "0.17 0.21 0.25"
-    silver = "0.68 0.74 0.79"
-    blue = "0.18 0.45 0.65"
-    desk = world.find(".//body[@name='base_desk_link']")
-    head = ET.SubElement(desk, "body", name="head")
-    for piece in ("post", "beam", "bracket"):
-        part(head, "camera_stand/" + piece, blue if piece == "bracket" else silver)
-    files[D435.name] = D435.read_bytes()
-    ET.SubElement(asset, "mesh", name="official_d435", file=D435.name)
-
-    def camera(parent, label, pose):
-        body = ET.SubElement(parent, "body", name=label+"_d435", **pose)
-        ET.SubElement(body, "geom", type="mesh", mesh="official_d435", rgba=dark+" 1",
-                      contype="0", conaffinity="0")
-
-        # MuJoCo right, up, back correspond to CAD -X, +Y, -Z.
-        # Nominal RGB and depth axes are parallel until per-device calibration.
-        width, height = (2 * tan(radians(angle / 2)) for angle in (69, 42))
-        ET.SubElement(body, "camera", name=label + "_rgb",
-                      pos=" ".join(map(str, D435_RGB_CAD)), quat="0 0 1 0",
-                      resolution="1280 720", sensorsize=f"{width} {height}", focal="1 1")
-
-    camera(head, "head", HEAD_POSE)
-    for side, arm in (("left", "ur3"), ("right", "ur3e")):
-        tool = world.find(f".//body[@name='{arm}_robottool0']")
-        # CAD +X points along tool +Z. Rear face of mounting plate is X=-11.5 mm.
-        wrist = ET.SubElement(tool, "body", name=side+"_wrist", pos="0 0 0.0115",
-                              euler="0 -1.5707963267948966 0")
-        for piece, color in (("pgi_base", silver), ("finger_1", dark), ("finger_2", dark),
-                             ("wrist_bracket", blue)):
-            part(wrist, "wrist_camera/pgi_v2/" + piece, color)
-        camera(wrist, side, WRIST_POSE)
+def assemble_with_pads(scene, files):
+    """Uncompressed pads, with preview slider travel ending at first contact."""
+    assemble(scene, files)
+    pad = json.loads((ROOT / "pgi_pad.json").read_text(encoding="utf-8"))
+    t = pad["thickness_m"]
+    x, y, z = pad["finger_surface_center_m"]
+    half = numbers([t / 2, pad["length_m"] / 2, pad["width_m"] / 2])
+    for side in ("left", "right"):
+        for finger, sign in (("up", 1), ("down", -1)):
+            link = f"{side}_pgi_{finger}_Link"
+            body = scene.find(f".//body[@name='{link}']")
+            ET.SubElement(body, "geom", name=link+"_pad", type="box", size=half,
+                          pos=numbers([x-t/2, sign*y, sign*z]), rgba="0.115 0.115 0.125 1",
+                          contype="0", conaffinity="0", mass="0")
+            slide = body.find("joint")
+            lo, hi = map(float, slide.get("range").split())
+            slide.set("range", numbers([lo, hi-t]))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--render", type=Path, help="write a PNG instead of launching GUI")
     parser.add_argument("--zero", action="store_true")
+    parser.add_argument("--pads", action="store_true", help="preview uncompressed PGI rubber pads")
     args = parser.parse_args()
-    model, data = build("dual", decorate=assemble, zero=args.zero)
+    model, data = build("dual", decorate=assemble_with_pads if args.pads else assemble, zero=args.zero)
     print(model.ngeom, "geoms")
     if args.render:
         import struct, zlib

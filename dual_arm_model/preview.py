@@ -1,5 +1,6 @@
 """Static model inspection. No hardware connection."""
 from pathlib import Path
+import xml.etree.ElementTree as ET
 import argparse
 import json
 import time
@@ -13,7 +14,9 @@ initial = config["joints"]
 
 p.connect(p.DIRECT if args.check else p.GUI)
 try:
-    body = p.loadURDF(Path(__file__).with_name("dual_pgi.urdf").as_posix(), useFixedBase=True)
+    urdf = Path(__file__).with_name("dual_pgi.urdf")
+    source = ET.parse(urdf)
+    body = p.loadURDF(urdf.as_posix(), useFixedBase=True)
     links = {}
     for i in range(p.getNumJoints(body)):
         info = p.getJointInfo(body, i)
@@ -27,9 +30,11 @@ try:
 
     for side, arm in (("left", "ur3"), ("right", "ur3e")):
         flange = pose(arm + "_robottool0")
-        for suffix, offset in (("base_link", 0), ("tool_Link", 0.1614)):
+        for suffix, joint in (("base_link", "mount"), ("tool_Link", "tool")):
+            origin = source.find(f"./joint[@name='{side}_pgi_{joint}_joint']/origin")
+            offset = list(map(float, origin.get("xyz").split()))
             actual = pose(side + "_pgi_" + suffix)
-            expected = p.multiplyTransforms(*flange, [0, 0, offset], [0, 0, 0, 1])
+            expected = p.multiplyTransforms(*flange, offset, [0, 0, 0, 1])
             delta = p.getDifferenceQuaternion(actual[1], expected[1])[:3]
             if max(map(abs, delta)) > 1e-5 or max(abs(a-b) for a,b in zip(actual[0], expected[0])) > 1e-5:
                 raise ValueError(f"{side} {suffix} transform mismatch")

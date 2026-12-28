@@ -143,7 +143,7 @@ class Physics:
             base.set_initial_pose(_up(pad.pose))
             anchor = base.build_kinematic().find_component_by_type(px.PhysxRigidDynamicComponent)
             b = self.scene.create_actor_builder()
-            b.add_box_collision(half_size=np.array([cfg["pad"]["thickness_m"]/2, .0135, .00965])*S, material=mat)
+            b.add_box_collision(half_size=parts.pads.half_size*S, material=mat)
             b.set_mass_and_inertia(.04, Pose(), np.array([4e-6, 2e-6, 3e-6])*S**2)
             b.set_initial_pose(_up(pad.pose))
             finger = b.build(name=f"pad{i}").find_component_by_type(px.PhysxRigidDynamicComponent)

@@ -92,7 +92,7 @@
     <joint name="ur3_robotbase_link_dizuo" type="fixed">
         <parent link="base_connector_link"/>
         <child link="ur3_robotbase_link"/>
-        <origin rpy="4.1887902047863905 0 1.5707963267948966" xyz="-0.088 0 0"/>
+        <origin rpy="0 -2.0943951023931953 0" xyz="-0.088 0 0"/>
     </joint>
     <link name="ur3_robotbase_link"/>
     <joint name="ur3_robotbase_link-base_link_inertia" type="fixed">
@@ -125,7 +125,7 @@
     <joint name="ur3_robotshoulder_pan_joint" type="revolute">
         <parent link="ur3_robotbase_link_inertia"/>
         <child link="ur3_robotshoulder_link"/>
-        <origin rpy="0 0 0" xyz="0 0 0.1519"/>
+        <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.1519"/>
         <axis xyz="0 0 1"/>
         <limit effort="56.0" lower="-6.283185307179586" upper="6.283185307179586" velocity="3.141592653589793"/>
         <dynamics damping="0" friction="0"/>
@@ -155,7 +155,7 @@
     <joint name="ur3_robotshoulder_lift_joint" type="revolute">
         <parent link="ur3_robotshoulder_link"/>
         <child link="ur3_robotupper_arm_link"/>
-        <origin rpy="1.570796327 0 0" xyz="0 0 0"/>
+        <origin rpy="1.5714777965778728 -1.0575964992654008e-08 1.5519343233738603e-05" xyz="-4.381954889360451e-06 7.623504494347344e-08 -0.00011196833540735862"/>
         <axis xyz="0 0 1"/>
         <limit effort="56.0" lower="-6.283185307179586" upper="6.283185307179586" velocity="3.141592653589793"/>
         <dynamics damping="0" friction="0"/>
@@ -185,7 +185,7 @@
     <joint name="ur3_robotelbow_joint" type="revolute">
         <parent link="ur3_robotupper_arm_link"/>
         <child link="ur3_robotforearm_link"/>
-        <origin rpy="0 0 0" xyz="-0.24365 0 0"/>
+        <origin rpy="0.005248569742814735 -0.0013609551565612055 -7.06167639598701e-06" xyz="-0.24348975105108267 1.2404185964487446e-05 -4.091728842807801e-06"/>
         <axis xyz="0 0 1"/>
         <limit effort="28.0" lower="-3.141592653589793" upper="3.141592653589793" velocity="3.141592653589793"/>
         <dynamics damping="0" friction="0"/>
@@ -215,7 +215,7 @@
     <joint name="ur3_robotwrist_1_joint" type="revolute">
         <parent link="ur3_robotforearm_link"/>
         <child link="ur3_robotwrist_1_link"/>
-        <origin rpy="0 0 0" xyz="-0.21325 0 0.11235"/>
+        <origin rpy="0.005828243459953801 -0.0002688137718400707 -9.408458534822337e-06" xyz="-0.21321010999194986 -0.0006453943203766355 0.11262662802320249"/>
         <axis xyz="0 0 1"/>
         <limit effort="12.0" lower="-6.283185307179586" upper="6.283185307179586" velocity="6.283185307179586"/>
         <dynamics damping="0" friction="0"/>
@@ -245,7 +245,7 @@
     <joint name="ur3_robotwrist_2_joint" type="revolute">
         <parent link="ur3_robotwrist_1_link"/>
         <child link="ur3_robotwrist_2_link"/>
-        <origin rpy="1.570796327 0 0" xyz="0 -0.08535 -1.750557762378351e-11"/>
+        <origin rpy="1.5714284141823713 0.001614397875856488 -0.0001618825421636494" xyz="-2.8869089269689674e-06 -0.0839319941060088 -0.00041169260071953484"/>
         <axis xyz="0 0 1"/>
         <limit effort="12.0" lower="-6.283185307179586" upper="6.283185307179586" velocity="6.283185307179586"/>
         <dynamics damping="0" friction="0"/>
@@ -275,7 +275,7 @@
     <joint name="ur3_robotwrist_3_joint" type="continuous">
         <parent link="ur3_robotwrist_2_link"/>
         <child link="ur3_robotwrist_3_link"/>
-        <origin rpy="1.570796326589793 3.141592653589793 3.141592653589793" xyz="0 0.0819 -1.679797079540562e-11"/>
+        <origin rpy="-1.5721824928225896 5.2027563515855135e-05 0.0015945919837991873" xyz="-0.00014060442183838617 0.08230943957229758 0.001284146508720302"/>
         <axis xyz="0 0 1"/>
         <limit effort="12.0" velocity="6.283185307179586"/>
         <dynamics damping="0" friction="0"/>
@@ -371,7 +371,7 @@
     <joint name="ur3e_robotbase_link_dizuo" type="fixed">
         <parent link="base_connector_link"/>
         <child link="ur3e_robotbase_link"/>
-        <origin rpy="2.0943951023931953 0 1.5707963267948966" xyz="0.088 0 0"/>
+        <origin rpy="0 2.0943951023931953 0" xyz="0.088 0 0"/>
     </joint>
     <link name="ur3e_robotbase_link"/>
     <joint name="ur3e_robotbase_link-base_link_inertia" type="fixed">
@@ -404,7 +404,7 @@
     <joint name="ur3e_robotshoulder_pan_joint" type="revolute">
         <parent link="ur3e_robotbase_link_inertia"/>
         <child link="ur3e_robotshoulder_link"/>
-        <origin rpy="0 0 0" xyz="0 0 0.15185"/>
+        <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.15185"/>
         <axis xyz="0 0 1"/>
         <limit effort="54.0" lower="-6.283185307179586" upper="6.283185307179586" velocity="3.141592653589793"/>
         <dynamics damping="0" friction="0"/>
@@ -434,7 +434,7 @@
     <joint name="ur3e_robotshoulder_lift_joint" type="revolute">
         <parent link="ur3e_robotshoulder_link"/>
         <child link="ur3e_robotupper_arm_link"/>
-        <origin rpy="1.570796327 0 0" xyz="0 0 0"/>
+        <origin rpy="1.5717938104141747 5.316396212151631e-10 -5.329806369580581e-07" xyz="-8.09590892758801e-06 -1.3056654779575183e-07 0.00013090020651754242"/>
         <axis xyz="0 0 1"/>
         <limit effort="54.0" lower="-6.283185307179586" upper="6.283185307179586" velocity="3.141592653589793"/>
         <dynamics damping="0" friction="0"/>
@@ -464,7 +464,7 @@
     <joint name="ur3e_robotelbow_joint" type="revolute">
         <parent link="ur3e_robotupper_arm_link"/>
         <child link="ur3e_robotforearm_link"/>
-        <origin rpy="0 0 0" xyz="-0.24355 0 0"/>
+        <origin rpy="0.0027054983703628747 0.001082731192034725 2.9278920689087672e-06" xyz="-0.24385114839919023 6.428315021400621e-07 8.20528842231707e-07"/>
         <axis xyz="0 0 1"/>
         <limit effort="28.0" lower="-3.141592653589793" upper="3.141592653589793" velocity="3.141592653589793"/>
         <dynamics damping="0" friction="0"/>
@@ -494,7 +494,7 @@
     <joint name="ur3e_robotwrist_1_joint" type="revolute">
         <parent link="ur3e_robotforearm_link"/>
         <child link="ur3e_robotwrist_1_link"/>
-        <origin rpy="0 0 0" xyz="-0.2132 0 0.13105"/>
+        <origin rpy="0.005556917897358646 0.0007760365930373769 1.0326186642868433e-05" xyz="-0.21335991851510633 -0.0007236018273905354 0.13081256676589376"/>
         <axis xyz="0 0 1"/>
         <limit effort="9.0" lower="-6.283185307179586" upper="6.283185307179586" velocity="6.283185307179586"/>
         <dynamics damping="0" friction="0"/>
@@ -524,7 +524,7 @@
     <joint name="ur3e_robotwrist_2_joint" type="revolute">
         <parent link="ur3e_robotwrist_1_link"/>
         <child link="ur3e_robotwrist_2_link"/>
-        <origin rpy="1.570796327 0 0" xyz="0 -0.08535 -1.750557762378351e-11"/>
+        <origin rpy="1.5729210494747976 -0.0018582269959879216 -1.904257107809837e-05" xyz="9.733976869913397e-05 -0.08426811380129949 0.0003768359432570201"/>
         <axis xyz="0 0 1"/>
         <limit effort="9.0" lower="-6.283185307179586" upper="6.283185307179586" velocity="6.283185307179586"/>
         <dynamics damping="0" friction="0"/>
@@ -554,7 +554,7 @@
     <joint name="ur3e_robotwrist_3_joint" type="continuous">
         <parent link="ur3e_robotwrist_2_link"/>
         <child link="ur3e_robotwrist_3_link"/>
-        <origin rpy="1.570796326589793 3.141592653589793 3.141592653589793" xyz="0 0.0921 -1.8890025766262e-11"/>
+        <origin rpy="-1.5725313800586616 8.43678069628595e-08 -0.0018550017446288258" xyz="-5.5953895430893574e-06 0.09222590315546544 0.0010843291390968124"/>
         <axis xyz="0 0 1"/>
         <limit effort="9.0" velocity="6.283185307179586"/>
         <dynamics damping="0" friction="0"/>
@@ -648,17 +648,17 @@
         </actuator>
     </transmission>
     <joint name="right_pgi_mount_joint" type="fixed">
-        <origin rpy="0 0 0" xyz="0 0 0"/>
+        <origin rpy="0 0 0" xyz="0 0 0.005"/>
         <parent link="ur3e_robottool0"/>
         <child link="right_pgi_base_link"/>
         <axis xyz="0 0 0"/>
     </joint>
     <link name="right_pgi_base_link">
-        <!-- PGI-140-80: official mass excluding fingers. CoM and inertia are box estimates. -->
+        <!-- Fixed PGI equivalent = measured wrist 1.4776 kg minus D435, bracket and both fingers. CoM and scaled box inertia provisional. -->
         <inertial>
             <origin xyz="0 0 0.0495" rpy="0 0 0"/>
-            <mass value="1.0"/>
-            <inertia ixx="0.0013684166666666664" iyy="0.0009335741666666665" izz="0.0010693241666666668" ixy="0" ixz="0" iyz="0"/>
+            <mass value="1.300014"/>
+            <inertia ixx="0.0017789608245" iyy="0.00121365948671" izz="0.00139013638721" ixy="0" ixz="0" iyz="0"/>
         </inertial>
         <visual>
             <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -666,7 +666,7 @@
                 <mesh filename="modules/pgi/pgi_base_link.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.52941 0.54902 0.54902 1"/>
+                <color rgba="0.424 0.549 0.643 1"/>
             </material>
         </visual>
         <collision>
@@ -688,7 +688,7 @@
                 <mesh filename="modules/pgi/pgi_up_Link.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.79216 0.81961 0.93333 1"/>
+                <color rgba="0.098 0.122 0.161 1"/>
             </material>
         </visual>
         <collision>
@@ -699,7 +699,7 @@
         </collision>
     </link>
     <joint name="right_pgi_up_joint" type="prismatic">
-        <origin rpy="1.5707963267949 0 -1.5707963267949" xyz="0.01815 -0.0015 0.0854"/>
+        <origin rpy="1.5707963267949 0 -1.5707963267949" xyz="0.01815 -0.0015 0.0865"/>
         <parent link="right_pgi_base_link"/>
         <child link="right_pgi_up_Link"/>
         <axis xyz="-1 0 0"/>
@@ -718,7 +718,7 @@
                 <mesh filename="modules/pgi/pgi_down_Link.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.79216 0.81961 0.93333 1"/>
+                <color rgba="0.098 0.122 0.161 1"/>
             </material>
         </visual>
         <collision>
@@ -729,7 +729,7 @@
         </collision>
     </link>
     <joint name="right_pgi_down_joint" type="prismatic">
-        <origin rpy="-1.5707963267949 0 1.5707963267949" xyz="-0.01815 0.0015 0.0854"/>
+        <origin rpy="-1.5707963267949 0 1.5707963267949" xyz="-0.01815 0.0015 0.0865"/>
         <parent link="right_pgi_base_link"/>
         <child link="right_pgi_down_Link"/>
         <axis xyz="-1 0 0"/>
@@ -761,22 +761,22 @@
     </link>
     <!-- PGI TCP: aligned with tool0, offset along its local +Z (metres). -->
     <joint name="right_pgi_tool_joint" type="fixed">
-        <origin rpy="0 0 0" xyz="0 0 0.1614"/>
+        <origin rpy="0 0 0" xyz="0 0 0.1675"/>
         <parent link="ur3e_robottool0"/>
         <child link="right_pgi_tool_Link"/>
     </joint>
     <joint name="left_pgi_mount_joint" type="fixed">
-        <origin rpy="0 0 0" xyz="0 0 0"/>
+        <origin rpy="0 0 0" xyz="0 0 0.005"/>
         <parent link="ur3_robottool0"/>
         <child link="left_pgi_base_link"/>
         <axis xyz="0 0 0"/>
     </joint>
     <link name="left_pgi_base_link">
-        <!-- PGI-140-80: official mass excluding fingers. CoM and inertia are box estimates. -->
+        <!-- Fixed PGI equivalent = measured wrist 1.4776 kg minus D435, bracket and both fingers. CoM and scaled box inertia provisional. -->
         <inertial>
             <origin xyz="0 0 0.0495" rpy="0 0 0"/>
-            <mass value="1.0"/>
-            <inertia ixx="0.0013684166666666664" iyy="0.0009335741666666665" izz="0.0010693241666666668" ixy="0" ixz="0" iyz="0"/>
+            <mass value="1.300014"/>
+            <inertia ixx="0.0017789608245" iyy="0.00121365948671" izz="0.00139013638721" ixy="0" ixz="0" iyz="0"/>
         </inertial>
         <visual>
             <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -784,7 +784,7 @@
                 <mesh filename="modules/pgi/pgi_base_link.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.52941 0.54902 0.54902 1"/>
+                <color rgba="0.424 0.549 0.643 1"/>
             </material>
         </visual>
         <collision>
@@ -806,7 +806,7 @@
                 <mesh filename="modules/pgi/pgi_up_Link.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.79216 0.81961 0.93333 1"/>
+                <color rgba="0.098 0.122 0.161 1"/>
             </material>
         </visual>
         <collision>
@@ -817,7 +817,7 @@
         </collision>
     </link>
     <joint name="left_pgi_up_joint" type="prismatic">
-        <origin rpy="1.5707963267949 0 -1.5707963267949" xyz="0.01815 -0.0015 0.0854"/>
+        <origin rpy="1.5707963267949 0 -1.5707963267949" xyz="0.01815 -0.0015 0.0865"/>
         <parent link="left_pgi_base_link"/>
         <child link="left_pgi_up_Link"/>
         <axis xyz="-1 0 0"/>
@@ -836,7 +836,7 @@
                 <mesh filename="modules/pgi/pgi_down_Link.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.79216 0.81961 0.93333 1"/>
+                <color rgba="0.098 0.122 0.161 1"/>
             </material>
         </visual>
         <collision>
@@ -847,7 +847,7 @@
         </collision>
     </link>
     <joint name="left_pgi_down_joint" type="prismatic">
-        <origin rpy="-1.5707963267949 0 1.5707963267949" xyz="-0.01815 0.0015 0.0854"/>
+        <origin rpy="-1.5707963267949 0 1.5707963267949" xyz="-0.01815 0.0015 0.0865"/>
         <parent link="left_pgi_base_link"/>
         <child link="left_pgi_down_Link"/>
         <axis xyz="-1 0 0"/>
@@ -879,7 +879,7 @@
     </link>
     <!-- PGI TCP: aligned with tool0, offset along its local +Z (metres). -->
     <joint name="left_pgi_tool_joint" type="fixed">
-        <origin rpy="0 0 0" xyz="0 0 0.1614"/>
+        <origin rpy="0 0 0" xyz="0 0 0.1675"/>
         <parent link="ur3_robottool0"/>
         <child link="left_pgi_tool_Link"/>
     </joint>
@@ -889,10 +889,10 @@
         <origin xyz="0 -0.3225 0.3825" rpy="0 0 0"/>
     </joint>
     <link name="d435_link">
-        <!-- RealSense ROS D435 tensor, not validated for physical force control. -->
+        <!-- D435 bare mass measured without cable or screws. ROS inertia unverified. -->
         <inertial>
             <origin xyz="0.0175 0 -0.00825" rpy="0 0 0"/>
-            <mass value="0.072"/>
+            <mass value="0.0716"/>
             <inertia ixx="0.00049894" iyy="0.003879257" izz="0.003881243" ixy="0" ixz="0" iyz="0"/>
         </inertial>
         <visual>
@@ -901,7 +901,7 @@
                 <mesh filename="modules/d435/D435_Solid.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.16 0.18 0.21 1"/>
+                <color rgba="0.878 0.894 0.906 1"/>
             </material>
         </visual>
         <collision>
@@ -914,13 +914,13 @@
     <joint type="fixed" name="left_tool_to_d435">
         <parent link="ur3_robottool0"/>
         <child link="left_d435_link"/>
-        <origin xyz="0.094 0 0.03005" rpy="0 0 -1.5707963267949"/>
+        <origin xyz="0.0818600182676 0 0.039479309334" rpy="0.404891801053 0 -1.5707963267949"/>
     </joint>
     <link name="left_d435_link">
-        <!-- RealSense ROS D435 tensor, not validated for physical force control. -->
+        <!-- D435 bare mass measured without cable or screws. ROS inertia unverified. -->
         <inertial>
             <origin xyz="0.0175 0 -0.0043" rpy="0 0 0"/>
-            <mass value="0.072"/>
+            <mass value="0.0716"/>
             <inertia ixx="0.00049894" iyy="0.003879257" izz="0.003881243" ixy="0" ixz="0" iyz="0"/>
         </inertial>
         <visual>
@@ -929,7 +929,7 @@
                 <mesh filename="modules/d435/D435_Solid.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.16 0.18 0.21 1"/>
+                <color rgba="0.878 0.894 0.906 1"/>
             </material>
         </visual>
         <collision>
@@ -942,13 +942,13 @@
     <joint type="fixed" name="right_tool_to_d435">
         <parent link="ur3e_robottool0"/>
         <child link="right_d435_link"/>
-        <origin xyz="0.094 0 0.03005" rpy="0 0 -1.5707963267949"/>
+        <origin xyz="0.0818600182676 0 0.039479309334" rpy="0.404891801053 0 -1.5707963267949"/>
     </joint>
     <link name="right_d435_link">
-        <!-- RealSense ROS D435 tensor, not validated for physical force control. -->
+        <!-- D435 bare mass measured without cable or screws. ROS inertia unverified. -->
         <inertial>
             <origin xyz="0.0175 0 -0.0043" rpy="0 0 0"/>
-            <mass value="0.072"/>
+            <mass value="0.0716"/>
             <inertia ixx="0.00049894" iyy="0.003879257" izz="0.003881243" ixy="0" ixz="0" iyz="0"/>
         </inertial>
         <visual>
@@ -957,7 +957,7 @@
                 <mesh filename="modules/d435/D435_Solid.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.16 0.18 0.21 1"/>
+                <color rgba="0.878 0.894 0.906 1"/>
             </material>
         </visual>
         <collision>
@@ -974,21 +974,22 @@
     </joint>
     <link name="left_wrist_bracket">
         <inertial>
-            <origin xyz="-0.008998021167 1.050421492e-05 -0.02378461174" rpy="0 0 0"/>
-            <mass value="0.01445036102"/>
-            <inertia ixx="2.914080527e-05" ixy="-2.945627509e-11" ixz="-5.40327684e-10" iyy="2.445383923e-05" iyz="9.927303038e-10" izz="4.765766074e-06"/>
+            <origin xyz="-0.0070236883 -1.3369097e-06 -0.02359503949" rpy="0 0 0"/>
+            <!-- Wrist bracket plus 2 screws, measured together. COM and inertia estimated. -->
+            <mass value="0.0138"/>
+            <inertia ixx="2.65181154e-05" ixy="7.398287587e-11" ixz="1.86111313e-06" iyy="2.228668251e-05" iyz="-2.027228621e-09" izz="4.822975076e-06"/>
         </inertial>
         <visual>
             <geometry>
-                <mesh filename="modules/wrist_camera/pgi_v2/wrist_bracket.stl"/>
+                <mesh filename="modules/wrist_camera/d435_bracket_inward.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.18 0.45 0.65 1"/>
+                <color rgba="0.92 0.92 0.91 1"/>
             </material>
         </visual>
         <collision>
             <geometry>
-                <mesh filename="modules/wrist_camera/pgi_v2/wrist_bracket.stl"/>
+                <mesh filename="modules/wrist_camera/d435_bracket_inward.stl"/>
             </geometry>
         </collision>
     </link>
@@ -999,23 +1000,37 @@
     </joint>
     <link name="right_wrist_bracket">
         <inertial>
-            <origin xyz="-0.008998021167 1.050421492e-05 -0.02378461174" rpy="0 0 0"/>
-            <mass value="0.01445036102"/>
-            <inertia ixx="2.914080527e-05" ixy="-2.945627509e-11" ixz="-5.40327684e-10" iyy="2.445383923e-05" iyz="9.927303038e-10" izz="4.765766074e-06"/>
+            <origin xyz="-0.0070236883 -1.3369097e-06 -0.02359503949" rpy="0 0 0"/>
+            <!-- Wrist bracket plus 2 screws, measured together. COM and inertia estimated. -->
+            <mass value="0.0138"/>
+            <inertia ixx="2.65181154e-05" ixy="7.398287587e-11" ixz="1.86111313e-06" iyy="2.228668251e-05" iyz="-2.027228621e-09" izz="4.822975076e-06"/>
         </inertial>
         <visual>
             <geometry>
-                <mesh filename="modules/wrist_camera/pgi_v2/wrist_bracket.stl"/>
+                <mesh filename="modules/wrist_camera/d435_bracket_inward.stl"/>
             </geometry>
             <material name="">
-                <color rgba="0.18 0.45 0.65 1"/>
+                <color rgba="0.92 0.92 0.91 1"/>
             </material>
         </visual>
         <collision>
             <geometry>
-                <mesh filename="modules/wrist_camera/pgi_v2/wrist_bracket.stl"/>
+                <mesh filename="modules/wrist_camera/d435_bracket_inward.stl"/>
             </geometry>
         </collision>
     </link>
+    <!-- Nominal center between uncompressed pads, 14.7 mm behind the metal tips. -->
+    <link name="left_pgi_grip_center"/>
+    <joint name="left_pgi_grip_joint" type="fixed">
+        <parent link="left_pgi_tool_Link"/>
+        <child link="left_pgi_grip_center"/>
+        <origin xyz="0 0 -0.0147" rpy="0 0 0"/>
+    </joint>
+    <link name="right_pgi_grip_center"/>
+    <joint name="right_pgi_grip_joint" type="fixed">
+        <parent link="right_pgi_tool_Link"/>
+        <child link="right_pgi_grip_center"/>
+        <origin xyz="0 0 -0.0147" rpy="0 0 0"/>
+    </joint>
 </robot>
 

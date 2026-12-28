@@ -109,7 +109,7 @@ def main():
     apply(root,'base_connector_link',metal('platform/base_connector',.8,Rotation.from_euler('x',90,degrees=True).as_matrix()))
     head=combine([metal('camera_stand/post'),metal('camera_stand/beam'),printed('camera_stand/bracket',1)])
     apply(root,'base_camera_link',head)
-    est,center,inertia=printed('wrist_camera/pgi_v2/wrist_bracket',0)
+    est,center,inertia=printed('wrist_camera/d435_bracket_inward',0)
     for side,arm,grams in [('left','ur3',args.left_g),('right','ur3e',args.right_g)]:
         name=side+'_wrist_bracket'
         link=root.find(f"link[@name='{name}']")
@@ -121,7 +121,7 @@ def main():
             link=ET.SubElement(root,'link',name=name)
             for tag in ('visual','collision'):
                 g=ET.SubElement(link,tag)
-                ET.SubElement(ET.SubElement(g,'geometry'),'mesh',filename='modules/wrist_camera/pgi_v2/wrist_bracket.stl')
+                ET.SubElement(ET.SubElement(g,'geometry'),'mesh',filename='modules/wrist_camera/d435_bracket_inward.stl')
                 if tag=='visual':
                     ET.SubElement(ET.SubElement(g,'material',name=''),'color',rgba='0.18 0.45 0.65 1')
         elif grams is None:

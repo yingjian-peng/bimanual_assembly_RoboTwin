@@ -47,8 +47,8 @@ def main():
     result = {"origin": origin.tolist(), "joints": {}, "targets": {}}
     # Seed the elbow-out solutions. The TCP targets use platform axes, in metres.
     for side, sign, base, seed in [
-        ("left", -1, bases[0], [-25, -65, 90, -100, -60, -25]),
-        ("right", 1, bases[1], [-155, -115, -90, -85, 60, 30]),
+        ("left", -1, bases[0], [65, -65, 90, -100, -60, -25]),
+        ("right", 1, bases[1], [-65, -115, -90, -85, 60, 30]),
     ]:
         path = chain(joints, side + "_pgi_tool_Link")
         tcp = transform([sign * 0.10, -0.40, 0.10], Rotation.from_euler("y", -sign * 89.999, degrees=True))

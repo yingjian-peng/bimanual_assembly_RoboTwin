@@ -5,18 +5,18 @@
     0.9
   ],
   "joints": {
-    "ur3_robotshoulder_pan_joint": -0.385446696985852,
-    "ur3_robotshoulder_lift_joint": -1.1212342597094909,
-    "ur3_robotelbow_joint": 1.5166406781038697,
-    "ur3_robotwrist_1_joint": -1.752442280232089,
-    "ur3_robotwrist_2_joint": -1.08904792138401,
-    "ur3_robotwrist_3_joint": -0.438144218881371,
-    "ur3e_robotshoulder_pan_joint": -2.695218002193778,
-    "ur3e_robotshoulder_lift_joint": -1.985141211032512,
-    "ur3e_robotelbow_joint": -1.5120268875040892,
-    "ur3e_robotwrist_1_joint": -1.459494617006294,
-    "ur3e_robotwrist_2_joint": 1.1028854799272672,
-    "ur3e_robotwrist_3_joint": 0.5048643826402327
+    "ur3_robotshoulder_pan_joint": 1.1816701091460493,
+    "ur3_robotshoulder_lift_joint": -1.1293396554087818,
+    "ur3_robotelbow_joint": 1.4940222516285595,
+    "ur3_robotwrist_1_joint": -1.7183059418312923,
+    "ur3_robotwrist_2_joint": -1.0834976175217466,
+    "ur3_robotwrist_3_joint": -0.4478362083832399,
+    "ur3e_robotshoulder_pan_joint": -1.1145112732788083,
+    "ur3e_robotshoulder_lift_joint": -1.9779128431766368,
+    "ur3e_robotelbow_joint": -1.4993191039383638,
+    "ur3e_robotwrist_1_joint": -1.481934326429597,
+    "ur3e_robotwrist_2_joint": 1.109299551395579,
+    "ur3e_robotwrist_3_joint": 0.5139082796378416
   },
   "targets": {
     "left": [

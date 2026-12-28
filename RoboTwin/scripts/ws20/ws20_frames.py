@@ -9,6 +9,7 @@ from sapien.utils.viewer.plugin import Plugin
 from scipy.spatial.transform import Rotation
 
 from assets.custom.b0 import frame_groups
+from scripts.ws20.showcase import FOV, front_pose
 
 
 class WS20Frames(Plugin):
@@ -19,7 +20,7 @@ class WS20Frames(Plugin):
         self.result = ""
         self.parts = parts
         self.robot = robot
-        self.platform = self.holders = self.connectors = True
+        self.platform = self.holders = self.connectors = not grasp
         self.transparency = 0.45
         self.nodes = []
         self.tcp_nodes = {}
@@ -28,7 +29,7 @@ class WS20Frames(Plugin):
 
     def init(self, viewer):
         super().init(viewer)
-        self.panel = ui.UIWindow().Label("WS20 frames").Pos(12, 465).Size(310, 285 if self.grasp else 225)
+        self.panel = ui.UIWindow().Label("WS20 frames").Pos(12, 465).Size(310, 315 if self.grasp else 255)
         self.panel.append(
             ui.UIDisplayText().Bind(lambda: "Left: plug  |  Right: socket"),
             ui.UIDisplayText().Bind(lambda: "X: red   Y: green   Z: blue"),
@@ -38,6 +39,7 @@ class WS20Frames(Plugin):
             ui.UISliderFloat().Label("Axis transparency").Min(0).Max(0.9).Bind(self, "transparency"),
             ui.UIButton().Label("Close-up").Callback(lambda _: self.view(True)),
             ui.UIButton().Label("Platform").Callback(lambda _: self.view(False)),
+            ui.UIButton().Label("Front").Callback(lambda _: self.front()),
         )
 
         if self.grasp:
@@ -46,6 +48,10 @@ class WS20Frames(Plugin):
                 ui.UIDisplayText().Bind(lambda: f"{self.stage+1}/6  {labels[self.stage]}  {self.result}"),
                 ui.UIButton().Label("Replay").Callback(lambda _: setattr(self, "replay", True)),
             )
+
+    def front(self):
+        self.viewer.window.set_camera_parameters(0.02, 5, FOV)
+        self.viewer.set_camera_pose(front_pose())
 
     def view(self, close):
         xyz, pitch, yaw, fov = ((-0.044, -0.97, 0.97), 0.29, 1.645, 0.62) if close else (
@@ -83,7 +89,10 @@ class WS20Frames(Plugin):
                 if name in ("left_tcp", "right_tcp"):
                     side = name.removesuffix("_tcp")
                     self.tcp_nodes[side] = (node, self.robot.find_link_by_name(f"{side}_pgi_tool_Link"))
-        self.view(not self.grasp)
+        if self.grasp:
+            self.front()
+        else:
+            self.view(True)
 
     def before_render(self):
         # URDF 已定义 tool0 到夹爪 TCP 的局部 Z 偏移，直接跟随工具连杆。

@@ -29,6 +29,10 @@ def build_robot(scene, loader, urdf, contact_offset):
     (articulation,), _, _ = loader.parse(str(urdf))
     builders = {}
     for link in articulation.link_builders:
+        # Keep the DAE cap, tube and joint materials separate for rendering.
+        if link.name.startswith("ur3"):
+            for visual in link.visual_records:
+                visual.material = None
         if link.name not in FINGERS:
             continue
         use_triangle_mesh(link)
@@ -119,15 +123,15 @@ class FingerPads:
         self.links = [robot.find_link_by_name(name) for name in FINGERS]
         self.entities = {}
         self.local = []
-        thickness = cfg["thickness_m"]
+        self.half_size = np.array([cfg["thickness_m"], cfg["length_m"], cfg["width_m"]]) / 2
+        x, y, z = cfg["finger_surface_center_m"]
         for name, link in zip(FINGERS, self.links):
             sign = 1 if "_up_" in name else -1
-            xyz = np.array([.0225-thickness/2, sign*.062, sign*.0174])
+            xyz = np.array([x-self.half_size[0], sign*y, sign*z])
             self.local.append(xyz)
             builder = scene.create_actor_builder()
-            half = [thickness/2, .0135, .00965]
-            builder.add_box_visual(half_size=half, material=[.115, .115, .125])
-            builder.add_box_collision(half_size=half)
+            builder.add_box_visual(half_size=self.half_size, material=[.115, .115, .125])
+            builder.add_box_collision(half_size=self.half_size)
             builder.set_initial_pose(link.entity_pose * sapien.Pose(xyz))
             self.entities[name+"_pad"] = builder.build_kinematic(name=name+"_pad")
 
