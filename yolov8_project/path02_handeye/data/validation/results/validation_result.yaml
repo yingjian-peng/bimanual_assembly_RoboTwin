@@ -1,0 +1,15 @@
+# Hand-eye validation result.
+used_sample_count: 12
+used_sample_ids: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+mean_reprojection_error_px: 0.163979759129
+translation_error_mean_mm: 1.56450096912
+translation_error_max_mm: 2.86423189239
+translation_error_std_mm: 0.749710032763
+rotation_error_mean_deg: 0.976348729713
+rotation_error_max_deg: 1.6883260596
+rotation_error_std_deg: 0.468835769424
+T_base_target_mean:
+  - [-0.0306538064381, 0.999526937608, -0.00249902921894, -0.605187093183]
+  - [0.999523792116, 0.0306623737837, 0.00346523118503, 0.0880853921871]
+  - [0.00354021808248, -0.00239161663551, -0.999990873471, -0.0135734585375]
+  - [0, 0, 0, 1]

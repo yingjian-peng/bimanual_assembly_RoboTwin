@@ -1,0 +1,22 @@
+Eye-in-hand chessboard calibration result
+========================================
+timestamp: 20260816_150601
+used samples: 20
+mean reprojection error: 0.202254 px
+max reprojection error: 0.353255 px
+translation residual mean: 1.232127 mm
+translation residual max: 3.306966 mm
+rotation residual mean: 0.648738 deg
+rotation residual max: 2.146866 deg
+
+T_camera_to_tcp:
+[[ 0.99899643 -0.04467733  0.00317265 -0.03026271]
+ [ 0.04462333  0.99888472  0.01542938 -0.10779478]
+ [-0.00385845 -0.01527232  0.99987593  0.02339272]
+ [ 0.          0.          0.          1.        ]]
+
+T_tcp_to_camera:
+[[ 0.99899643  0.04462333 -0.00385845  0.03513276]
+ [-0.04467733  0.99888472 -0.01527232  0.10667976]
+ [ 0.00317265  0.01542938  0.99987593 -0.0216306 ]
+ [ 0.          0.          0.          1.        ]]

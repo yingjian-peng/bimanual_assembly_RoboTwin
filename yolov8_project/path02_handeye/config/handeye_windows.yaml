@@ -1,0 +1,45 @@
+# Cross-platform hand-eye calibration config for the active conda environment.
+
+capture:
+  robot_ip: "192.168.1.102"
+  rtde_port: 30004
+  rtde_frequency: 10
+  camera_width: 640
+  camera_height: 480
+  camera_fps: 30
+  board_squares_x: 12
+  board_squares_y: 9
+  square_size_m: 0.010
+  data_root: ""
+  samples_filename: "samples.csv"
+  use_sb_detector: true
+  camera_warmup_frames: 20
+  capture_burst_size: 5
+  capture_frame_delay_sec: 0.03
+  min_sharpness_score: 80.0
+  enable_auto_exposure: true
+  manual_exposure: 120.0
+  gain: 32.0
+  enable_auto_white_balance: true
+  white_balance: 4600.0
+
+solve:
+  board_squares_x: 12
+  board_squares_y: 9
+  square_size_m: 0.010
+  data_root: ""
+  samples_filename: "samples.csv"
+  calibration_method: "TSAI"
+  min_samples: 10
+  use_sb_detector: true
+  save_annotated_images: true
+
+validation:
+  board_squares_x: 12
+  board_squares_y: 9
+  square_size_m: 0.010
+  data_root: ""
+  samples_filename: "validation_samples.csv"
+  min_samples: 5
+  use_sb_detector: true
+  save_annotated_images: true

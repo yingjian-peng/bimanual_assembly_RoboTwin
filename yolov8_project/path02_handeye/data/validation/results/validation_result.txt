@@ -1,0 +1,8 @@
+Hand-eye validation result
+==========================
+used samples: 12
+mean reprojection: 0.163980 px
+translation error mean: 1.564501 mm
+translation error max: 2.864232 mm
+rotation error mean: 0.976349 deg
+rotation error max: 1.688326 deg
