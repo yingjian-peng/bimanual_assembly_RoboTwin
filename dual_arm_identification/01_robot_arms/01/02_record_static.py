@@ -61,7 +61,7 @@ def main():
     ur3e = None
     left = []
     right = []
-    folder = Path(__file__).resolve().parent / "02_static"
+    folder = Path(__file__).resolve().parent / "data" / "02_static"
     folder.mkdir(parents=True, exist_ok=True)
 
     try:

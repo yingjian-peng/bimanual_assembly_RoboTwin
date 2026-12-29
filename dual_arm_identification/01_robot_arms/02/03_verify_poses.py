@@ -1,5 +1,5 @@
 """
-文件名称: 04_02_verify_poses.py
+文件名称: 03_verify_poses.py
 功能说明: 离线比较各姿态的标称 URDF、校准 DH 和控制器 TCP
 """
 
@@ -41,7 +41,7 @@ def calibrated_pose(q, dh):
 * 3.各姿态取同一帧的关节角与 TCP，比较位置差和相对旋转角
 ==================================================================================="""
 def compare(arm, filename):
-    dh = json.loads((folder / "data/04_calibration" / filename).read_text())
+    dh = json.loads((folder / "02/data/04_calibration" / filename).read_text())
     urdf = ET.parse(ROOT / "dual_pgi.urdf.b0")
     joints = {j.find("child").get("link"): j for j in urdf.findall("joint")}
     base = forward(chain(joints, arm + "_robotbase_link_inertia"))
@@ -50,9 +50,9 @@ def compare(arm, filename):
     previous = []
     for number in ("01", "02", "03", "04", "05"):
         if number == "01":
-            file = folder / "01" / "02_static" / f"{arm}_static_20261227_185409.csv"
+            file = folder / "01" / "data" / "02_static" / f"{arm}_static_20261227_185409.csv"
         else:
-            file = folder / "data/04_poses" / f"{arm}_{number}.csv"
+            file = folder / "02/data/04_poses" / f"{arm}_{number}.csv"
             if not file.exists():
                 continue
         rows = np.loadtxt(file, delimiter=",", skiprows=1)

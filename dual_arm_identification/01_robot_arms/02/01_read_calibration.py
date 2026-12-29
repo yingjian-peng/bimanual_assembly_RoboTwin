@@ -1,5 +1,5 @@
 """
-文件名称: 04_01_read_calibration.py
+文件名称: 01_read_calibration.py
 功能说明: 只接收 UR Primary 只读端口 30011 的运动学校准数据
 """
 
@@ -48,7 +48,7 @@ def record(name, ip):
                                       source_address=("192.168.100.19", 0)) as client:
             with client.makefile("rb") as stream:
                 dh = read_dh(stream)
-        folder = Path(__file__).resolve().parents[1] / "data" / "04_calibration"
+        folder = Path(__file__).resolve().parent / "data" / "04_calibration"
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"{name}_{time.strftime('%Y%m%d_%H%M%S')}.json"
         with path.open("x", encoding="utf-8") as file:

@@ -1,6 +1,6 @@
 """
-文件名称: 05_02_record_data.py
-功能说明: 每次只读采集一台机械臂，保存一个姿态的原始数据
+文件名称: 01_record_signals.py
+功能说明: 左臂 UR3 · 只读采集 5 秒，传入姿态编号（例如 `01`），保存到 `data/05_static/`
 """
 
 """================================================================================
@@ -17,7 +17,7 @@ from rtde_receive import RTDEReceiveInterface
 """================================================================================
 * 2.读取控制器状态，前 44 列与 02_record_static.py 一致
 ==================================================================================="""
-def record(robot, seconds, arm):
+def record(robot, seconds):
     rows = []
     start = time.perf_counter()
     while time.perf_counter() - start < seconds:
@@ -38,7 +38,7 @@ def record(robot, seconds, arm):
         target_q = robot.getTargetQ()
         target_qd = robot.getTargetQd()
         target_qdd = robot.getTargetQdd()
-        raw = robot.getFtRawWrench() if arm == "ur3e" else [None] * 6
+        raw = [None] * 6  # UR3 无原始腕部力传感器数据，保留历史 CSV 列位
 
         if stamp == robot.getTimestamp():
             rows.append([stamp, host, *q, *qd, *current, *temperature, *tcp, *speed, *force,
@@ -73,7 +73,7 @@ def save_csv(path, rows):
     print(path.name, len(rows), "帧，已保存")
 
     dt = np.diff(data[:, 0])
-    measured = data[:, :74] if rows[0][-1] is None else data
+    measured = data[:, :74]
     if not np.isfinite(measured).all() or dt.min() <= 0 or dt.max() > 0.1 or dt.sum() < 4.9:
         raise ValueError("原始数据已保留，时间戳或数值异常，不能直接用于辨识")
     print("平均采样频率 (Hz)", round(1 / dt.mean(), 2))
@@ -86,34 +86,25 @@ def save_csv(path, rows):
 * 4.主函数
 ==================================================================================="""
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("ur3", "ur3e") or not sys.argv[2].isdigit():
-        raise SystemExit("请指定机械臂和姿态编号，例如 ur3 01 或 ur3e 01")
-    arm, number = sys.argv[1:]
-    folder = Path(__file__).resolve().parents[1] / "data" / "05_static"
+    if len(sys.argv) != 2 or not sys.argv[1].isdigit():
+        raise SystemExit("用法: python 01_record_signals.py 01")
+    number = sys.argv[1]
+    folder = Path(__file__).resolve().parent / "data" / "05_static"
     folder.mkdir(parents=True, exist_ok=True)
-    print(arm, "姿态", number, "当前接收库未提供实际电流换算力矩")
+    print("左臂 UR3", "姿态", number, "当前接收库未提供实际电流换算力矩")
 
-    if arm == "ur3":
-        robot = RTDEReceiveInterface("192.168.100.7", 125.0)
-    else:
-        fields = ["timestamp", "actual_q", "actual_qd", "actual_current", "joint_temperatures",
-                  "actual_TCP_pose", "actual_TCP_speed", "actual_TCP_force", "target_current",
-                  "target_moment", "target_q", "target_qd", "target_qdd", "ft_raw_wrench"]
-        robot = RTDEReceiveInterface("192.168.100.9", 500.0, fields)
+    robot = RTDEReceiveInterface("192.168.100.7", 125.0)
     try:
         if not robot.isConnected():
             raise ConnectionError("连接失败")
         print("连接成功，只读采集 5 秒")
         date = time.strftime("%Y%m%d_%H%M%S")
-        rows = record(robot, 5, arm)
+        rows = record(robot, 5)
     finally:
         robot.disconnect()
         print("已断开连接")
-    save_csv(folder / f"{arm}_{number}_{date}.csv", rows)
+    save_csv(folder / f"ur3_{number}_{date}.csv", rows)
 
 
-"""================================================================================
-* 5.程序入口
-==================================================================================="""
 if __name__ == "__main__":
     main()

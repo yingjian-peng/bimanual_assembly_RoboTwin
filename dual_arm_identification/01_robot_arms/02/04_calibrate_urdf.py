@@ -1,5 +1,5 @@
 """
-文件名称: 04_02_calibrate_urdf.py
+文件名称: 04_calibrate_urdf.py
 功能说明: 离线转换两套 DH 参数，默认只验证，--apply 才写入共用模型
 """
 
@@ -23,7 +23,7 @@ from solve_pregrasp import ROOT, chain, forward, transform
 * 2.把各关节零位旋转轴转换到接近原模型的连杆坐标系
 ==================================================================================="""
 def convert(text, arm, filename):
-    dh = json.loads((folder / "data/04_calibration" / filename).read_text())
+    dh = json.loads((folder / "02/data/04_calibration" / filename).read_text())
     joints = {j.find("child").get("link"): j for j in ET.fromstring(text).findall("joint")}
     path = chain(joints, arm + "_robottool0")
     moving = [(j, offset) for j, offset in path if j.get("type") != "fixed"]
@@ -62,8 +62,8 @@ def verify(text, arm):
     joints = {j.find("child").get("link"): j for j in ET.fromstring(text).findall("joint")}
     base = np.linalg.inv(forward(chain(joints, arm + "_robotbase_link_inertia")))
     path = chain(joints, arm + "_robottool0")
-    records = folder / "data"
-    first = np.loadtxt(folder / "01" / "02_static" / f"{arm}_static_20261227_185409.csv", delimiter=",", skiprows=1)
+    records = folder / "02/data"
+    first = np.loadtxt(folder / "01" / "data" / "02_static" / f"{arm}_static_20261227_185409.csv", delimiter=",", skiprows=1)
     groups = [first[:, np.r_[0:14, 26:32]]]
     for number in ("02", "03", "04", "05"):
         groups.append(np.loadtxt(records / "04_poses" / f"{arm}_{number}.csv", delimiter=",", skiprows=1))

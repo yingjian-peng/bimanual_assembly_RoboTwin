@@ -1,4 +1,5 @@
 """
+文件名称: 05_sync_mujoco.py
 功能说明: 只读同步两台裸臂的实际关节角，关闭 MuJoCo 窗口后断开连接。
 """
 import csv
@@ -48,7 +49,7 @@ def show(record):
     import numpy as np
     from mujoco import viewer
 
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     sys.path.insert(0, str(root / "dual_arm_model/mujoco_preview"))
     from preview import build
 
@@ -89,7 +90,7 @@ def show(record):
                 window.cam.distance = 1.83
             frozen = latest[3]
             if record:
-                path = Path(__file__).parent / "data/05_03_live"
+                path = Path(__file__).resolve().parent / "data/05_03_live"
                 path.mkdir(parents=True, exist_ok=True)
                 filename = path / f"sync_{datetime.now():%Y%m%d_%H%M%S_%f}.csv"
                 log = filename.open("x", newline="", encoding="utf-8")

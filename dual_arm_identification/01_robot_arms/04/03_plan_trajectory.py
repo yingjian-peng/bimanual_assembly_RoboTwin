@@ -1,6 +1,6 @@
-﻿"""
-文件名称: 05_03_plan.py
-功能说明: 裸臂辨识轨迹设计与 MuJoCo 离线检查，仅输出统计结果
+"""
+文件名称: 03_plan_trajectory.py
+功能说明: 右臂 UR3e · 离线预演本臂轨迹，另一臂静止参与碰撞检查，结果保存到 `data/05_03_simulation/`
 """
 import csv
 import sys
@@ -10,7 +10,7 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-folder = Path(__file__).resolve().parent
+folder = Path(__file__).resolve().parents[1]
 platform = folder.parents[1] / "dual_arm_model"
 sys.path.insert(0, str(platform / "mujoco_preview"))
 from preview import build
@@ -197,7 +197,8 @@ def replay(model, data, arms, profile):
             time.sleep(1/60)
 
 
-if __name__ == "__main__":
+def main():
+    arm = "ur3e"
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=["default", "baseline", "slow", "dynamic"], default="default")
@@ -206,12 +207,12 @@ if __name__ == "__main__":
     profile = args.profile
     model, data = build("dual", bare=True, zero=False, decorate=split_stand)
     urdf = ET.parse(platform / "dual_pgi.urdf")
-    arms = {"ur3": np.arange(6), "ur3e": np.arange(6, 12)}
-    output = folder / "data/05_03_simulation"
+    arms = {arm: np.arange(6, 12)}
+    output = Path(__file__).resolve().parent / "data/05_03_simulation"
     output.mkdir(exist_ok=True)
     filename = "summary.csv"
     if profile != "default":
-        source = folder / "data/05_03_live/sync_20261227_202454_203463.csv"
+        source = folder / "02/data/05_03_live/sync_20261227_202454_203463.csv"
         rows = np.loadtxt(source, delimiter=",", skiprows=1)
         if rows.shape[1] != 17 or not np.isfinite(rows).all() or rows[-1, 4] != 1:
             raise ValueError("示教记录末帧不可用")
@@ -242,3 +243,5 @@ if __name__ == "__main__":
         replay(model, data, arms, profile)
 
 
+if __name__ == "__main__":
+    main()

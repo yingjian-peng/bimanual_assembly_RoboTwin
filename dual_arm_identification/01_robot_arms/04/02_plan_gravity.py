@@ -1,6 +1,6 @@
 """
-文件名称: 05_plan_dynamics.py
-功能说明: 离线检查裸臂已有姿态，计算理论重力补偿力矩，不连接控制器
+文件名称: 02_plan_gravity.py
+功能说明: 右臂 UR3e · 离线计算重力补偿力矩，写入 `data/05_gravity_plan.csv`
 """
 
 """================================================================================
@@ -23,13 +23,13 @@ from preview import build
 def analyze(model, data, arm, writer):
     names = ["shoulder_pan", "shoulder_lift", "elbow", "wrist_1", "wrist_2", "wrist_3"]
     ids = [model.joint(arm + "_robot" + name + "_joint").id for name in names]
-    records = folder / "data"
+    records = folder / "02/data"
     torques = []
     print(arm, "重力补偿力矩 J1–J6 (N·m)")
 
     for number in ("01", "02", "03", "04", "05"):
         if number == "01":
-            path = folder / "01" / "02_static" / f"{arm}_static_20261227_185409.csv"
+            path = folder / "01" / "data" / "02_static" / f"{arm}_static_20261227_185409.csv"
         else:
             path = records / "04_poses" / f"{arm}_{number}.csv"
         rows = np.loadtxt(path, delimiter=",", skiprows=1)
@@ -61,10 +61,12 @@ def analyze(model, data, arm, writer):
 * 3.主函数
 ==================================================================================="""
 def main():
+    arm = "ur3e"
     model, data = build("dual", zero=True, bare=True)
     if model.nq != 12:
         raise ValueError("请检查裸臂模型")
-    path = folder / "data" / "05_gravity_plan.csv"
+    path = Path(__file__).resolve().parent / "data/05_gravity_plan.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         header = ["arm", "pose", "frames", "within_urdf_limits"]
@@ -72,12 +74,8 @@ def main():
             for joint in range(1, 7):
                 header.append(f"{field}_J{joint}")
         writer.writerow(header)
-        analyze(model, data, "ur3", writer)
-        analyze(model, data, "ur3e", writer)
+        analyze(model, data, arm, writer)
 
 
-"""================================================================================
-* 4.程序入口
-==================================================================================="""
 if __name__ == "__main__":
     main()

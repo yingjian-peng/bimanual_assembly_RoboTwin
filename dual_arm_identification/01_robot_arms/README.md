@@ -4,15 +4,32 @@
 
 **真机权限**　默认只允许读取状态。未经你对当次操作明确授权，不创建控制连接，不下发运动或力控指令，不清零传感器，不修改 TCP、负载或其他控制器设置。编写脚本、完成仿真和通过离线检查均不代表允许运行真机控制程序。
 
+## 按阶段查找脚本和数据
+
+[05 · 机械臂连接与运动控制测试](05/README.md) 独立维护真机连接、运动控制测试及其记录。
+
+下表路径相对于本 README。脚本按所在阶段编号，历史数据沿用采集时的名称。
+
+| 阶段 | 脚本 | 用途 | 写入位置 |
+|---|---|---|---|
+| 01 连接与验证 | [01_check_rtde.py](01/01_check_rtde.py) | 检查双臂连接 | 仅显示 |
+| 01 | [02_record_static.py](01/02_record_static.py) | 采集双臂静止数据 | `01/data/02_static/` |
+| 01 | [03_verify_kinematics.py](01/03_verify_kinematics.py) | 复现静态位姿 | 仅显示 |
+| 02 运动学校准 | [01_read_calibration.py](02/01_read_calibration.py) | 读取出厂 DH 参数 | `02/data/04_calibration/` |
+| 02 | [02_record_poses.py](02/02_record_poses.py) | 采集多姿态数据 | `02/data/04_poses/` |
+| 02 | [03_verify_poses.py](02/03_verify_poses.py) | 比较标称模型、校准 DH 和控制器位姿 | 仅显示 |
+| 02 | [04_calibrate_urdf.py](02/04_calibrate_urdf.py) | 转换并复验模型 | 仅 `--apply` 验证通过后更新 [dual_pgi.urdf](../../dual_arm_model/dual_pgi.urdf) |
+| 02 | [05_sync_mujoco.py](02/05_sync_mujoco.py) | 将真机姿态同步到 MuJoCo | 加 `--record` 写入 `02/data/05_03_live/` |
+| [03 左臂 UR3](03/README.md) | [01_record_signals.py](03/03.1/01_record_signals.py)、[02_plan_gravity.py](03/03.2/02_plan_gravity.py)、[03_plan_trajectory.py](03/03.4/03_plan_trajectory.py) | 左臂采集、重力计算与轨迹预演 | 各子阶段的 `data/` |
+| [04 右臂 UR3e](04/README.md) | [01_record_signals.py](04/01_record_signals.py)、[02_plan_gravity.py](04/02_plan_gravity.py)、[03_plan_trajectory.py](04/03_plan_trajectory.py) | 右臂采集、重力计算与轨迹预演 | `04/data/` |
+
+先完成左臂，再开展右臂。左右臂的采集、重力计算和轨迹预演脚本在各自目录中独立维护。下文命令以左臂为例，右臂使用 `04/` 下的同名脚本，结果写入 `04/data/`。
+
+`03/03.4/data/05_03_movel/` 保存历史直线运动记录，对应的专项脚本已移除。
+
 ## 辨识计划
 
-[第一阶段 · 机械臂连接与基础验证](01/) 包含步骤 01–03。静态数据保存在 `01/02_static/`，供后续运动学校准和动力学分析使用。
-
-[第二阶段 · 机械臂运动学参数校准](02/) 包含控制器校准参数读取、多姿态采集与验证、URDF 校准。数据沿用 `data/04_calibration/` 和 `data/04_poses/`。
-
-[第三阶段 · 机械臂动力学辨识](03/) 目前包含静态姿态筛选、理论重力补偿力矩计算和单臂静态数据采集。结果保存在 `data/05_gravity_plan.csv` 和 `data/05_static/`。
-
-按编号推进，左臂和右臂分别记录结果。
+以下编号沿用实验记录中的步骤号，与阶段目录和脚本编号分开。左臂和右臂分别记录结果。
 
 | 编号 | 工作内容 | 完成条件 |
 |---|---|---|
@@ -32,7 +49,7 @@
 
 ### 02　静止采样怎么做
 
-运行 [02_record_static.py](01/02_record_static.py) 时保持两台机械臂现有姿态，不要求回零或移动。原始文件保存在本地 `01/02_static/`。
+运行 [02_record_static.py](01/02_record_static.py) 时保持两台机械臂现有姿态，不要求回零或移动。原始文件保存在本地 `01/data/02_static/`。
 
 **2026-12-27 18:54:09 第二轮（当前静态基线）**　使用 `ur3_static_20261227_185409.csv` 和 `ur3e_static_20261227_185409.csv`。每帧 44 列，全部数值有限，两种时间戳逐臂严格递增。两臂所有关节速度读数均为零。
 
@@ -116,7 +133,7 @@ UR3e 首轮的极端力读数未再出现。未清零，未修改控制器配置
 
 ## 05　裸臂动力学实验设计
 
-在 mujoco_env 运行 [05_plan_dynamics.py](03/05_plan_dynamics.py)。脚本离线读取两臂各 5 个历史姿态，以平均关节角和零速度计算当前裸臂模型的重力补偿力矩。结果写入本地 data/05_gravity_plan.csv。仅 01 号包含实测电流，其他行留空。10 组姿态均在 URDF 关节限位内，未验证姿态间的路径或净空。60 个力矩值与势能中心差分的最大差小于 6×10⁻⁹ N·m，此检查只验证计算一致性。
+在 mujoco_env 运行 [02_plan_gravity.py](03/03.2/02_plan_gravity.py)。脚本离线读取所选臂的 5 个历史姿态，以平均关节角和零速度计算当前裸臂模型的重力补偿力矩。结果写入本地 03/03.2/data/05_gravity_plan.csv。仅 01 号包含实测电流，其他行留空。10 组姿态均在 URDF 关节限位内，未验证姿态间的路径或净空。60 个力矩值与势能中心差分的最大差小于 6×10⁻⁹ N·m，此检查只验证计算一致性。
 
 | 五姿态间理论力矩极差（N·m） | J1 | J2 | J3 | J4 | J5 | J6 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -131,7 +148,7 @@ UR3e 首轮的极端力读数未再出现。未清零，未修改控制器配置
 
 ### 04.1　控制器运动学参数
 
-[04_01_read_calibration.py](02/04_01_read_calibration.py) 通过 [Primary 只读接口](https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/primary-secondary-guide.html) 接收 Kinematics Info。原始文件位于本地 data/04_calibration/，按设备分别使用，保留完整精度。
+[01_read_calibration.py](02/01_read_calibration.py) 通过 [Primary 只读接口](https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/primary-secondary-guide.html) 接收 Kinematics Info。原始文件位于本地 02/data/04_calibration/，按设备分别使用，保留完整精度。
 
 | 设备 | 文件 | calibration_status | 第二轮复算帧数 | 最大位置差 mm | 最大姿态差 ° |
 |---|---|---:|---:|---:|---:|
@@ -142,7 +159,7 @@ UR3e 首轮的极端力读数未再出现。未清零，未修改控制器配置
 
 ### 05.2　只读接口实测（2026-12-27）
 
-[统一采集程序](03/05_02_record_data.py) 使用 final_env，每次一臂 5 秒。00 为接口试采，文件在 data/05_static。两臂均已断开，未清零或修改控制器设置。
+[左臂采集](03/03.1/01_record_signals.py) 和 [右臂采集](04/01_record_signals.py) 使用 final_env，每次一臂 5 秒。00 为接口试采，文件分别在 `03/03.1/data/05_static/` 和 `04/data/05_static/`。两臂均已断开，未清零或修改控制器设置。
 
 | 设备 | 30011 版本消息 | 00 帧数 | 实际频率 |
 |---|---|---:|---:|
@@ -155,7 +172,7 @@ CSV 前 44 列与 02 一致。45–74 列依次为目标电流、目标力矩、
 
 ### 05.2 补充　右臂 UR3e 空载清零对照
 
-2026-12-27 经当次授权仅执行一次 zeroFtSensor()，返回 True，已结束本次控制脚本并断开连接。未发送运动指令。两次记录各 5 秒、2501 帧，控制器负载 0.001 kg，关节均值最大变化小于 0.000001 rad。文件位于 data/05_static。
+2026-12-27 经当次授权仅执行一次 zeroFtSensor()，返回 True，已结束本次控制脚本并断开连接。未发送运动指令。两次记录各 5 秒、2501 帧，控制器负载 0.001 kg，关节均值最大变化小于 0.000001 rad。文件位于 04/data/05_static。
 
 | 文件 | TCP 平均力 Fx、Fy、Fz（N） | 平均力向量模长（N） | 原始法兰 Fz 均值（N） |
 |---|---|---:|---:|
@@ -166,7 +183,7 @@ CSV 前 44 列与 02 一致。45–74 列依次为目标电流、目标力矩、
 
 ### 05.2 补充　清零后不同姿态的空载残差
 
-2026-12-27，UR3e 裸法兰。901 为原姿态静置复测，902–905 为操作者依次调整的四个新姿态。每组只读 5 秒，期间未再次清零。文件为 data/05_static/ur3e_90*_*.csv。先分别对 TCP 三轴力和三轴力矩取时间均值，再求向量模长。
+2026-12-27，UR3e 裸法兰。901 为原姿态静置复测，902–905 为操作者依次调整的四个新姿态。每组只读 5 秒，期间未再次清零。文件为 04/data/05_static/ur3e_90*_*.csv。先分别对 TCP 三轴力和三轴力矩取时间均值，再求向量模长。
 
 | 编号 | 帧数 | Fx / Fy / Fz 均值（N） | 平均力模长（N） | 平均力矩模长（N·m） |
 |---|---:|---|---:|---:|
@@ -180,10 +197,10 @@ CSV 前 44 列与 02 一致。45–74 列依次为目标电流、目标力矩、
 
 ### 05.3　裸臂动力学辨识轨迹与离线预演
 
-在工程根目录用 PowerShell 运行 [05_03_plan.py](05_03_plan.py)。省略 `--ui` 只做数值检查，逐轴结果保存在 `data/05_03_simulation/summary.csv`。程序不连接控制器。
+在工程根目录用 PowerShell 运行 [03_plan_trajectory.py](03/03.4/03_plan_trajectory.py)。省略 `--ui` 只做数值检查，逐轴结果保存在 `03/03.4/data/05_03_simulation/summary.csv`。程序不连接控制器。
 
 ```powershell
-& "$HOME/miniconda3/envs/mujoco_env/python.exe" -B -X utf8 dual_arm_identification/01_robot_arms/05_03_plan.py --ui
+& "$HOME/miniconda3/envs/mujoco_env/python.exe" -B -X utf8 dual_arm_identification/01_robot_arms/03/03.4/03_plan_trajectory.py --ui
 ```
 
 共用 URDF 去除两套腕部总成，保留头部相机和工作台。从整机默认姿态开始，依次播放左臂训练、右臂训练、左臂验证、右臂验证，另一臂保持静止。每段 12 s，按 100 Hz 检查，首尾回到默认姿态，速度和加速度归零。六轴振幅上限依次为 5、4、4、3、3、3°，训练和验证更换频率分配与相位。UI 是规定关节位置的回放，未模拟伺服跟踪。
@@ -202,12 +219,12 @@ CSV 前 44 列与 02 一致。45–74 列依次为目标电流、目标力矩、
 
 ### 05.3 第二轮　从示教记录比较候选轨迹
 
-仅离线仿真，未生成真机控制指令。三个方案共用本地右臂示教记录 `data/05_03_live/sync_20261227_202454_203463.csv` 的最后一帧。该帧两臂均有更新，左臂单独示教记录末尾有冻结。起点是历史快照，不能代表当前真机位置。
+仅离线仿真，未生成真机控制指令。三个方案共用本地右臂示教记录 `02/data/05_03_live/sync_20261227_202454_203463.csv` 的最后一帧。该帧两臂均有更新，左臂单独示教记录末尾有冻结。起点是历史快照，不能代表当前真机位置。
 
-在 mujoco_env 运行下列命令。将 `dynamic` 换为 `slow` 或 `baseline` 可切换方案。省略 `--profile` 仍使用整机默认姿态。每个方案各有两臂训练和验证共四段，单段 12 s。输出在 `data/05_03_simulation/<方案名>.csv`。
+在 mujoco_env 运行下列命令。将 `dynamic` 换为 `slow` 或 `baseline` 可切换方案。省略 `--profile` 仍使用整机默认姿态。每次只预演所选臂的训练和验证两段，单段 12 s。输出在 `03/03.4/data/05_03_simulation/<方案名>.csv`。
 
 ```powershell
-python dual_arm_identification/01_robot_arms/05_03_plan.py --profile dynamic --ui
+python dual_arm_identification/01_robot_arms/03/03.4/03_plan_trajectory.py --profile dynamic --ui
 ```
 
 | 方案 | 左 / 右法兰峰值 mm/s（含验证） | 左 / 右训练条件数 | 左 / 右训练 J6 力矩 RMS（mN·m） |
@@ -227,22 +244,22 @@ python dual_arm_identification/01_robot_arms/05_03_plan.py --profile dynamic --u
 - 1 mm 段离线往返检查 201 点，最大关节偏移 0.134°，最小采样间距 12.718 mm。20:45:47 的真机上行记录共 95 帧，同步日志回算平台 Z 增量约 0.996 mm，反馈速度峰值约 2.11 mm/s。
 - 追加 5 mm 段以同步记录 `sync_20261227_204049_211215.csv` 中左臂控制器时间 9270.448 s 前后 0.45 s 的关节角中位数为起点。离线检查 501 个上行点，最小模型间距 12.656 mm。真机速度设定 1 mm/s，加速度设定 2 mm/s²。
 
-左臂控制器时间、主机时间、TCP 位姿和速度、关节角、关节速度与电流保存在 `data/05_03_movel/`。采样由主机轮询，未保证每个控制周期都有记录，不能据此判断真机轨迹的连续峰值。
+左臂控制器时间、主机时间、TCP 位姿和速度、关节角、关节速度与电流保存在 `03/03.4/data/05_03_movel/`。采样由主机轮询，未保证每个控制周期都有记录，不能据此判断真机轨迹的连续峰值。
 
 2026-12-27 20:41 首次现场试验在创建左臂控制连接后、调用 moveL 前退出。CSV 只有表头。原程序未记录触发比较的 TCP 样本，无法确认超限分量。同期同步日志的关节角回算显示，静止时旋转向量单分量波动可能超过 0.1 mrad。修订后以 15 个不同时间戳的 TCP 样本逐分量取中位数，另核对下发前原始末帧。位置和旋转向量各分量阈值仍为 0.1 mm 和 0.1 mrad。
 
 ### 05.3 左臂追加上移 5 mm 的实测记录
 
-2026-12-27 20:51，现场执行记录 `data/05_03_movel/ur3_up5mm_20261227_205109_584419.csv` 共 354 帧，控制器时间跨度 5.504 s，平均 64.14 Hz，最大采样间隔 24 ms。按平台坐标换算，程序结束时位移为 (0.0136, 0.0029, 4.9903) mm。同步文件 `sync_20261227_204049_211215.csv` 中，以运动记录首帧前 1 s 和末帧后 1 s 为中心，各取前后 0.45 s 的有效新帧，正运动学位置中位数相减得 (−0.0102, −0.0046, 5.0093) mm。两者均基于控制器反馈，未独立测量外部绝对位置。
+2026-12-27 20:51，现场执行记录 `03/03.4/data/05_03_movel/ur3_up5mm_20261227_205109_584419.csv` 共 354 帧，控制器时间跨度 5.504 s，平均 64.14 Hz，最大采样间隔 24 ms。按平台坐标换算，程序结束时位移为 (0.0136, 0.0029, 4.9903) mm。同步文件 `sync_20261227_204049_211215.csv` 中，以运动记录首帧前 1 s 和末帧后 1 s 为中心，各取前后 0.45 s 的有效新帧，正运动学位置中位数相减得 (−0.0102, −0.0046, 5.0093) mm。两者均基于控制器反馈，未独立测量外部绝对位置。
 
 去掉首尾各 0.7 s 后，平台 Z 位置线性拟合斜率为 0.999 mm/s，原始 TCP 线速度模长峰值为 2.718 mm/s。右臂各轴角度跨度均小于 0.01°。该段已完成，未回程。
 
-### 05.3 补充　示教器运动时只读同步 MuJoCo
+### 第二阶段 · 05_sync_mujoco.py　示教器运动时只读同步 MuJoCo
 
-在工程根目录打开 PowerShell，运行 [05_03_live.py](05_03_live.py)。
+在工程根目录打开 PowerShell，运行 [05_sync_mujoco.py](02/05_sync_mujoco.py)。
 
 ```powershell
-& "$HOME/miniconda3/envs/mujoco_env/python.exe" -B -X utf8 dual_arm_identification/01_robot_arms/05_03_live.py
+& "$HOME/miniconda3/envs/mujoco_env/python.exe" -B -X utf8 dual_arm_identification/01_robot_arms/02/05_sync_mujoco.py
 ```
 
 主窗口自动调用同级 `final_env` 中的 RTDE 接收库，只订阅两臂的 `timestamp` 和 `actual_q`。收到两臂数据后才打开裸臂窗口。关闭该窗口即结束接收，无需单独启动子进程。
@@ -251,7 +268,7 @@ python dual_arm_identification/01_robot_arms/05_03_plan.py --profile dynamic --u
 - `STALE | FROZEN` 表示任一臂超过 250 ms 未更新或接收进程已退出，画面保留上一帧。冻结仅作用于显示，无法停止真机。断连后关闭窗口再启动。
 - 只核对关节运动和模型姿态。基座安装关系尚未实测，不能用画面判定现场净空或代替安全防护。
 
-默认只显示。命令末尾加 `--record` 后，每次窗口同步将本机读取和同步返回时间、两臂控制器时间戳、更新状态及画面使用的 12 个关节角写入 `data/05_03_live/sync_*.csv`。关闭窗口后打印统计。冻结行沿用上次显示角度，分析时排除。更新率仅统计窗口使用的新数据，不能据此计算网络丢包率或真机到屏幕的完整延迟。
+默认只显示。命令末尾加 `--record` 后，每次窗口同步将本机读取和同步返回时间、两臂控制器时间戳、更新状态及画面使用的 12 个关节角写入 `02/data/05_03_live/sync_*.csv`。关闭窗口后打印统计。冻结行沿用上次显示角度，分析时排除。更新率仅统计窗口使用的新数据，不能据此计算网络丢包率或真机到屏幕的完整延迟。
 
 ### 04.3　基座朝向修正
 
@@ -261,11 +278,11 @@ python dual_arm_identification/01_robot_arms/05_03_plan.py --profile dynamic --u
 
 ### 04.2　共用 URDF 更新记录
 
-[转换脚本](02/04_02_calibrate_urdf.py) 使用工程 .venv，默认只验证当前 URDF。加 `--apply` 才从 B0 快照和本地 04_calibration 两份 JSON 生成模型。通过逐帧验证后写入，拒绝覆盖其他版本。更新后运行 dual_arm_model/solve_pregrasp.py 重算预抓取关节角。
+[04_calibrate_urdf.py](02/04_calibrate_urdf.py) 使用工程 .venv，默认只验证当前 URDF。加 `--apply` 才从 B0 快照和本地 `02/data/04_calibration/` 两份 JSON 生成模型。通过逐帧验证后写入，拒绝覆盖其他版本。更新后运行 dual_arm_model/solve_pregrasp.py 重算预抓取关节角。
 
 在零位将原点投影到实际轴线，选取靠近原模型的坐标朝向，末轴保留法兰基准。只替换 12 行关节 origin，未改基座安装、末端、惯性、限位或网格。中间连杆外观和质心相对实际轴线的关系仍需独立测量。
 
-04.2 阶段 URDF SHA-256 为 `7f8415f6ad2fa5f78a80d8cc846839af19d4be0ea97dee9837c6b9c190eb1a6a`。逐帧复验 UR3 共 4740 帧，UR3e 共 18950 帧，最大位置差小于 1.11×10⁻¹¹ mm，最大姿态差小于 2×10⁻¹³°。03 脚本读取当前版本，早期标称结果对应 B0 快照。
+04.2 阶段 URDF SHA-256 为 `7f8415f6ad2fa5f78a80d8cc846839af19d4be0ea97dee9837c6b9c190eb1a6a`。逐帧复验 UR3 共 4740 帧，UR3e 共 18950 帧，最大位置差小于 1.11×10⁻¹¹ mm，最大姿态差小于 2×10⁻¹³°。[03_verify_kinematics.py](01/03_verify_kinematics.py) 读取当前版本，早期标称结果对应 B0 快照。
 
 MuJoCo 裸臂复现通过。SAPIEN 中 10 个姿态中间帧的法兰误差小于 0.00028 mm 和 0.000071°。Windows 离线抓取回放（种子 357）带件回位后端面横向偏差 0.375 mm，未通过原 0.1 mm 同轴验收，未调整抓取策略或阈值。
 
@@ -273,8 +290,8 @@ MuJoCo 裸臂复现通过。SAPIEN 中 10 个姿态中间帧的法兰误差小�
 
 01 号沿用第二轮静止数据，无需复现。每次只采一台的一个姿态。先左 UR3 的 02–05，再右 UR3e 的 02–05。每次提示后由操作者自行选择姿态，明确回复对应机械臂、编号和已停稳可采集。收到本次确认后才运行采集脚本，等待报告采完并断开后再进行下一次。
 
-- [04_02_record_poses.py](02/04_02_record_poses.py) 使用 final_env，参数为机械臂和两位编号，例如 `ur3 02`。只读 2 秒，原始数据写入 `data/04_poses/ur3_02.csv`，已有文件不覆盖。时间戳与主机时间单位 s，关节角 rad，速度 rad/s，TCP 位置 m、旋转向量 rad。
-- [04_02_verify_poses.py](02/04_02_verify_poses.py) 使用工程 .venv，离线读取已保存姿态，按每组中间帧输出两种模型相对控制器的偏差。若提示姿态接近，需要复核覆盖范围。单帧验证不替代真实空间测量。
+- [02_record_poses.py](02/02_record_poses.py) 使用 final_env，参数为机械臂和两位编号，例如 `ur3 02`。只读 2 秒，原始数据写入 `02/data/04_poses/ur3_02.csv`，已有文件不覆盖。时间戳与主机时间单位 s，关节角 rad，速度 rad/s，TCP 位置 m、旋转向量 rad。
+- [03_verify_poses.py](02/03_verify_poses.py) 使用工程 .venv，离线读取已保存姿态，按每组中间帧输出两种模型相对控制器的偏差。若提示姿态接近，需要复核覆盖范围。单帧验证不替代真实空间测量。
 
 | 设备 | 01 | 02 | 03 | 04 | 05 |
 |---|---|---|---|---|---|

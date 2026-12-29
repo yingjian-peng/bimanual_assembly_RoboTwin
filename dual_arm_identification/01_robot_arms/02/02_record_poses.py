@@ -1,5 +1,5 @@
 """
-文件名称: 04_02_record_poses.py
+文件名称: 02_record_poses.py
 功能说明: 示教器调整并停稳后，只读采集指定机械臂的一个姿态，采完退出
 """
 
@@ -33,9 +33,9 @@ def check_static(rows):
 ==================================================================================="""
 def main():
     if len(sys.argv) != 3 or sys.argv[1] not in ("ur3", "ur3e") or sys.argv[2] not in ("02", "03", "04", "05"):
-        raise SystemExit("用法: python 04_02_record_poses.py ur3 02  或  ur3e 02，编号 02 到 05")
+        raise SystemExit("用法: python 02_record_poses.py ur3 02  或  ur3e 02，编号 02 到 05")
     arm, number = sys.argv[1:]
-    folder = Path(__file__).resolve().parents[1] / "data" / "04_poses"
+    folder = Path(__file__).resolve().parent / "data" / "04_poses"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{arm}_{number}.csv"
     if path.exists():

@@ -86,7 +86,7 @@ def main():
     if model.nq != 12:
         raise ValueError("裸臂模型应只有 12 个关节")
     
-    records = Path(__file__).resolve().parent / "02_static"
+    records = Path(__file__).resolve().parent / "data" / "02_static"
     verify(model, data, "ur3", records / "ur3_static_20261227_185409.csv")
     verify(model, data, "ur3e", records / "ur3e_static_20261227_185409.csv")
     
