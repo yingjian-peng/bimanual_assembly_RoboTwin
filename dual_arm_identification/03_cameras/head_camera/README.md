@@ -1,17 +1,17 @@
 # 固定头部 D435 标定
 
-先看[环境和棋盘格约定](../README.md)。以下命令在 `head_camera` 内执行，只使用[本机配置](config.json)和本机 data 目录。
+先看[环境和棋盘格约定](../README.md)。以下命令在 `head_camera` 内执行，只使用[本机配置](config/config.json)和本机 data 目录。
 
 ## 01　检查连接
 
 ```bash
 python 01_check_camera.py
 python 01_check_camera.py --list
-# 将本机序列号填入 config.json 后再开流
+# 将本机序列号填入 config/config.json 后再开流
 python 01_check_camera.py --live --seconds 30 --preview
 ```
 
-首条可离线执行。--list 枚举所有设备。--live 只开启本机并保存 camera.json。无桌面时去掉 --preview。
+首条可离线执行。--list 枚举所有设备。--live 只开启本机并保存 config/camera.json。无桌面时去掉 --preview。
 
 ## 02　获取本机出厂内参
 
@@ -19,7 +19,7 @@ python 01_check_camera.py --live --seconds 30 --preview
 
 ```bash
 python 02_camera_intrinsics.py --live                 # 直接读取本机 D435
-python 02_camera_intrinsics.py                        # 使用本目录第 01 步的 camera.json
+python 02_camera_intrinsics.py                        # 使用本目录第 01 步的 config/camera.json
 python 02_camera_intrinsics.py --report ../cameras.json  # 使用三机联检报告
 ```
 

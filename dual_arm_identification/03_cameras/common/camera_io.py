@@ -6,6 +6,13 @@ ROOT = Path(__file__).resolve().parents[1]
 ROLES = ("left_camera", "right_camera", "head_camera")
 
 
+def config_path(root, role):
+    folder = root / role
+    if role == "head_camera":
+        folder = folder / "config"
+    return folder / "config.json"
+
+
 def read(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -30,7 +37,7 @@ def rgb_parameters(info):
 
 
 def check_profile(role, info, root=ROOT):
-    config = read(root / role / "config.json")
+    config = read(config_path(root, role))
     if info.get("role", role) != role or not config["serial"] or info["serial"] != config["serial"]:
         raise ValueError(f"{role} 序列号未绑定或不一致")
     for stream in ("depth", "color"):

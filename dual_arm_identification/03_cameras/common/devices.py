@@ -5,14 +5,19 @@ import json
 from pathlib import Path
 import time
 
-from common.camera_io import ROOT, ROLES, board_parameters, check_profile, read, rgb_parameters, save
+from common.camera_io import config_path, ROOT, ROLES, board_parameters, check_profile, read, rgb_parameters, save
 
 
+
+
+"""================================================================================
+ * 检查D435相机的连接和配置
+ ================================================================================"""
 def load_configs(root=ROOT, roles=ROLES):
     configs = {}
     seen = set()
     for role in roles:
-        config = read(root / role / "config.json")
+        config = read(config_path(root, role))
         sn = config["serial"]
         if sn is not None:
             if not isinstance(sn, str) or not sn or sn.strip() != sn or sn in seen:
@@ -25,6 +30,11 @@ def load_configs(root=ROOT, roles=ROLES):
     return configs
 
 
+
+
+"""================================================================================
+ * 检查D435相机的连接和配置
+ ================================================================================"""
 def inventory(rs):
     ctx = rs.context()
     devices = {}
@@ -39,6 +49,11 @@ def inventory(rs):
     return devices
 
 
+
+
+"""================================================================================
+ * 检查D435相机的连接和配置
+ ================================================================================"""
 def intrinsics(profile):
     i = profile.as_video_stream_profile().get_intrinsics()
     return dict(width=i.width, height=i.height, fx=i.fx, fy=i.fy,
@@ -46,6 +61,11 @@ def intrinsics(profile):
                 fps=profile.fps(), format=str(profile.format()))
 
 
+
+
+"""================================================================================
+ * 检查D435相机的连接和配置
+ ================================================================================"""
 def monitor(rs, configs, devices, seconds, preview):
     if preview:
         import cv2
@@ -111,6 +131,11 @@ def monitor(rs, configs, devices, seconds, preview):
     return dict(time_utc=datetime.now(timezone.utc).isoformat(), seconds=elapsed, cameras=report)
 
 
+
+
+"""================================================================================
+ * 检查D435相机的连接和配置
+ ================================================================================"""
 def add_check_options(parser):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--list", action="store_true", help="枚举设备，不开流")
@@ -120,6 +145,11 @@ def add_check_options(parser):
     parser.add_argument("--output", type=Path, help="新建实测报告 JSON")
 
 
+
+
+"""================================================================================
+ * 检查D435相机的连接和配置
+ ================================================================================"""
 def check(args, roles=ROLES):
     if args.seconds <= 0 or ((args.preview or args.output) and not args.live):
         raise ValueError("秒数应为正，--preview 和 --output 仅用于 --live")
@@ -144,6 +174,11 @@ def check(args, roles=ROLES):
         raise ValueError("存在没有收到 RGB-D 帧对的相机")
 
 
+
+
+"""================================================================================
+ * 检查D435相机的连接和配置
+ ================================================================================"""
 def capture(role, split, *, robot_ip=None, tcp_offset=None, board_pose_world=None):
     import cv2
     import numpy as np
@@ -208,6 +243,11 @@ def capture(role, split, *, robot_ip=None, tcp_offset=None, board_pose_world=Non
     print(folder, "mean_px", sample.get("mean_px"))
 
 
+
+
+"""================================================================================
+ * 检查D435相机的连接和配置
+ ================================================================================"""
 def robot_state(robot):
     import numpy as np
 

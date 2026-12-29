@@ -16,7 +16,7 @@ def main():
     parser.add_argument("task", choices=("solve", "validate"))
     args = parser.parse_args()
     folder = HERE / "data/results"
-    cfg = read(HERE / "config.json")
+    cfg = read(HERE / "config/config.json")
     rows = load_samples(ROLE, "fit" if args.task == "solve" else "validation")
     pairs = [(s["T_W_P"], s["T_C_P"]) for s in rows]
     candidate = folder / "candidate.json"

@@ -6,7 +6,7 @@ from common.devices import ROOT, ROLES, add_check_options, check
 
 def compare(scene, root=ROOT):
     from common.calibration import errors, flange_pose, rigid
-    from common.camera_io import read
+    from common.camera_io import config_path, read
 
     estimates = {}
     for role in ROLES:
@@ -17,7 +17,7 @@ def compare(scene, root=ROOT):
             raise ValueError("棋盘格配置不一致")
         if (candidate["role"] != role or row["role"] != role or row["serial"] != candidate["serial"]
                 or row["split"] != "validation" or row["id"] in candidate["ids"]
-                or candidate["config"] != read(root / role / "config.json")):
+                or candidate["config"] != read(config_path(root, role))):
             raise ValueError(f"{role} 样本与标定不匹配")
         if role == "head_camera":
             world_camera = rigid(candidate["T_W_C"])

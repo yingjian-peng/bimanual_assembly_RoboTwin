@@ -13,7 +13,7 @@ import numpy as np
 
 from all_cameras import compare
 from common.calibration import board_pose, solve_wrist, ur_pose
-from common.camera_io import ROOT, ROLES, board_parameters, read, save
+from common.camera_io import config_path, ROOT, ROLES, board_parameters, read, save
 from common.devices import load_configs
 
 
@@ -65,7 +65,7 @@ class CalibrationTests(unittest.TestCase):
             cameras = {}
             stream = dict(width=640, height=480, fps=30)
             for i, role in enumerate(ROLES):
-                save(root / role / "config.json", dict(stream, serial=str(i)))
+                save(config_path(root, role), dict(stream, serial=str(i)))
                 cameras[role] = dict(serial=str(i), pairs=30,
                     depth=dict(stream, fx=500., fy=501., ppx=319., ppy=239.,
                                model="none", coeffs=[0.] * 5), depth_scale_m=.001,
@@ -103,7 +103,7 @@ class CalibrationTests(unittest.TestCase):
             for role in ROLES:
                 camera = root / role
                 cfg = dict(serial=role + "-sn", width=640, height=480, fps=30)
-                save(camera / "config.json", cfg)
+                save(config_path(root, role), cfg)
                 sdk = MagicMock()
                 pipe = sdk.pipeline.return_value
                 profile = pipe.start.return_value
@@ -147,11 +147,11 @@ class CalibrationTests(unittest.TestCase):
             offset = [.01, .02, .14, .02, .03, 0]
             rng = np.random.default_rng(25)
             for index, role in enumerate(ROLES):
-                cfg = dict(read(ROOT / role / "config.json"), serial=str(index))
+                cfg = dict(read(config_path(ROOT, role)), serial=str(index))
                 head = role == "head_camera"
                 if not head:
                     cfg["tcp_offset"] = offset
-                save(root / role / "config.json", cfg)
+                save(config_path(root, role), cfg)
                 data = root / role / "data"
                 save(data / "intrinsics/factory.json", dict(serial=str(index), color=cfg, depth=cfg))
                 x = ur_pose([.03, .02, .04 * index, .1, -.05, .03])
