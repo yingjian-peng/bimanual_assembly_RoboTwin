@@ -1,6 +1,7 @@
 /*_camera/data/
 /reports/
 
-/*_camera/camera.json
 /cameras.json
-/head_camera/config/camera.json
+/*_camera/config/camera.json
+/*_camera/config/factory.json
+/*_camera/results/

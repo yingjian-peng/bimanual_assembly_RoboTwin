@@ -25,10 +25,6 @@ def ur_pose(pose):
     return t
 
 
-def flange_pose(tcp_pose, tcp_offset):
-    return ur_pose(tcp_pose) @ np.linalg.inv(ur_pose(tcp_offset))
-
-
 def board_pose(image, K, distortion, inner, pitch_m, annotate=False):
     """输入 RGB 相机的 BGR 图或灰度图，仅接受 OpenCV 兼容的畸变系数。"""
     if pitch_m <= 0 or not np.isfinite(pitch_m):
@@ -57,7 +53,7 @@ def board_pose(image, K, distortion, inner, pitch_m, annotate=False):
 
 
 def solve_wrist(pairs):
-    """每对为 (T_B_F, T_C_P)，输出 T_F_C。"""
+    """每对为 (T_B_G, T_C_P)，输出 T_G_C。G 为采集时使用的 TCP 或法兰坐标系。"""
     samples = [(rigid(a), rigid(b)) for a, b in pairs]
     if len(samples) < 10:
         raise ValueError("腕部标定至少 10 组，建议 20–30 组")
@@ -75,8 +71,15 @@ def solve_wrist(pairs):
     return rigid(result)
 
 
-def solve_head(T_W_P, T_C_P):
-    return rigid(T_W_P) @ np.linalg.inv(rigid(T_C_P))
+def tcp_board_poses(pairs, T_B_C):
+    # T_TCP_P = inv(T_B_TCP) @ T_B_C @ T_C_P，板与 TCP 的相对位姿保持固定
+    return [np.linalg.inv(rigid(tcp)) @ rigid(T_B_C) @ rigid(board) for tcp, board in pairs]
+
+
+def solve_head(pairs):
+    # 眼在手外：将基座到 TCP 的变换作为手眼求解器的第一组输入
+    T_B_C = solve_wrist([(np.linalg.inv(rigid(tcp)), board) for tcp, board in pairs])
+    return T_B_C, mean_pose(tcp_board_poses(pairs, T_B_C))
 
 
 def errors(actual, expected):
@@ -89,54 +92,23 @@ def errors(actual, expected):
                 mean_deg=float(angles.mean()), max_deg=float(angles.max()))
 
 
-def validate_wrist(pairs, T_F_C):
-    poses = np.array([rigid(a) @ rigid(T_F_C) @ rigid(b) for a, b in pairs])
+def validate_wrist(pairs, T_TCP_C):
+    poses = np.array([rigid(a) @ rigid(T_TCP_C) @ rigid(b) for a, b in pairs])
     if len(poses) < 2:
         raise ValueError("固定板一致性验证需要多个姿态")
+    return errors(poses, [mean_pose(poses)] * len(poses))
+
+
+def mean_pose(poses):
+    poses = np.asarray(poses)
     u, _, vt = np.linalg.svd(poses[:, :3, :3].sum(axis=0))
     mean = np.eye(4)
     mean[:3, :3] = u @ np.diag([1, 1, np.linalg.det(u @ vt)]) @ vt
     mean[:3, 3] = poses[:, :3, 3].mean(axis=0)
-    return errors(poses, [mean] * len(poses))
+    return mean
 
 
-def validate_head(pairs, T_W_C):
-    """留出数据为独立测量的 (T_W_P, T_C_P)，允许移动板。"""
-    world, camera = zip(*pairs)
-    return errors([rigid(T_W_C) @ rigid(p) for p in camera], world)
-
-
-def validate_intrinsics(info, images):
-    from common.camera_io import board_parameters, rgb_parameters
-
-    c = info["color"]
-    errors = []
-    for path in images:
-        image = cv2.imread(path)
-        if image is None or image.shape[:2] != (c["height"], c["width"]):
-            raise ValueError(f"图像读取失败或尺寸不一致 {path}")
-        _, err = board_pose(image, *rgb_parameters(info), **board_parameters())
-        errors.extend(err)
-        print(path, "mean_px", float(err.mean()))
-    print("RMS_px", np.sqrt(np.mean(np.square(errors))), "P95_px", np.percentile(errors, 95))
-
-
-def validate_depth(info, images, distance_m):
-
-    if not np.isfinite(distance_m) or distance_m <= 0:
-        raise ValueError("已知距离必须为正")
-    medians, fractions = [], []
-    for path in images:
-        raw = cv2.imread(path, cv2.IMREAD_UNCHANGED)
-        h, w = (info["depth"][k] for k in ("height", "width"))
-        if raw is None or raw.dtype != np.uint16 or raw.shape != (h, w):
-            raise ValueError(f"需要匹配分辨率的单通道 16 位深度 PNG {path}")
-        roi = raw[2*h//5:3*h//5, 2*w//5:3*w//5]
-        fractions.append(np.mean(roi > 0))
-        if np.any(roi):
-            medians.append(np.median(roi[roi > 0]) * info["depth_scale_m"])
-    if not medians:
-        raise ValueError("中心区域无有效深度")
-    print("valid_fraction", np.mean(fractions), "valid_frames", len(medians),
-          "bias_mm", (np.mean(medians) - distance_m) * 1000,
-          "frame_median_std_mm", np.std(medians) * 1000)
+def validate_head(pairs, T_B_C, T_TCP_P):
+    predicted = [rigid(T_B_C) @ rigid(board) for _, board in pairs]
+    expected = [rigid(tcp) @ rigid(T_TCP_P) for tcp, _ in pairs]
+    return errors(predicted, expected)

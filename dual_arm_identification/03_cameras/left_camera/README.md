@@ -1,55 +1,59 @@
-# 左腕 UR3 D435 标定
+# 左腕 UR3 D435 眼在手上标定
 
-先看[环境和棋盘格约定](../README.md)。以下命令在 `left_camera` 内执行，只使用[本机配置](config.json)和本机 data 目录。
+相机刚性安装在左腕，随 UR3 法兰移动。03–06 期间棋盘板固定在工作台上，不能移动。最终求出彩色相机到左臂当前 TCP 的变换 `T_TCP_C`。
+
+先看[环境和棋盘格约定](../README.md)。以下命令在 `left_camera` 内执行，使用[本机配置](config/config.json)。
+
+- `config/` 保存设备配置、检测报告和出厂内参。
+- `data/` 只保存采集样本，包括图像和对应的机械臂位姿记录。
+- `results/` 保存外参求解结果和验证报告。
 
 ## 01　检查连接
 
 ```bash
 python 01_check_camera.py
-python 01_check_camera.py --list
-# 将本机序列号填入 config.json 后再开流
-python 01_check_camera.py --live --seconds 30 --preview
 ```
 
-首条可离线执行。--list 枚举所有设备。--live 只开启本机并保存 camera.json。无桌面时去掉 --preview。
+只连接当前一台 D435。程序以 640×480、30 FPS 开流，预览 30 秒，按 q 可提前结束。无桌面时仅采集。随后读取设备参数，自动绑定序列号并保存 `config/config.json` 和 `config/camera.json`，最后关闭相机。保留机械臂配置。已有序列号不匹配时停止保存，重新检测前请先归档旧报告。
 
-## 02　获取本机出厂内参
-
-以下三条命令任选其一。直接读取需要安装 pyrealsense2，使用报告时无需连接设备。
+## 02　离线整理出厂标定参数
 
 ```bash
-python 02_camera_intrinsics.py --live                 # 直接读取本机 D435
-python 02_camera_intrinsics.py                        # 使用本目录第 01 步的 camera.json
-python 02_camera_intrinsics.py --report ../cameras.json  # 使用三机联检报告
+python 02_camera_intrinsics.py
 ```
 
-程序核对本机序列号、分辨率和帧率，将彩色和深度各自的 K、畸变模型与系数、深度尺度以及深度到彩色的 T_C_D 保存到 `data/intrinsics/factory.json`。已有文件不会覆盖。此步无需棋盘格或机械臂。
+无需连接设备。程序读取 `config/config.json` 和第 01 步的 `config/camera.json`，核对设备和流配置，校验内参、畸变、深度尺度及外参。将两组内参矩阵 K 和深度到彩色的变换矩阵 T_C_D 连同原始参数保存到 `config/factory.json`。已有文件不会覆盖。
 
-## 03　验证内参与深度
+## 03　采集 18 组标定样本
+
+示教器已设置 TCP。标定、验证和使用外参时保持同一 TCP，无需在本地填写偏移。
 
 ```bash
-python 03_validate_rgbd.py capture --live
-# 选出棋盘图和同一距离的平面靶深度图，替换示例路径和距离
-python 03_validate_rgbd.py rgb rgb_check/*.png
-python 03_validate_rgbd.py depth depth_400mm/*.png --distance-m 0.4
+python 03_capture_calibration.py
 ```
 
-capture 每次保存一组原始图到 data/raw，不连接机械臂。RGB 检查重投影 RMS 与 P95。深度靶需覆盖中央宽高各 20% 的区域，使用原始 16 位深度图。
+手动移动左臂，让棋盘格始终完整可见，覆盖至少两条不平行的旋转轴。程序仅读取 RTDE。停稳后按空格采集，按 q 暂停，重新运行可续采。每组在 `data/calibration/<时间戳>/` 保存 color.png、depth.png、corners.png 和 sample.json。检查各组坐标轴是否从同一物理角点出发、方向一致。重投影误差仅记录。移走无效样本后可补采。
 
-## 04　采集外参样本
-
-在对应配置核对 robot_ip 和 tcp_offset。偏移是法兰到当前 TCP 的 `[x,y,z,rx,ry,rz]`，单位 m、rad，后三项为旋转向量。确认无偏移时才填六个零。固定标定板，人工改变腕部姿态，覆盖至少两条不平行的旋转轴。停稳后每次执行一条命令，建议 20–30 组求解样本，另取 8–12 组独立验证样本。
+## 04　求解眼在手上外参
 
 ```bash
-python 04_capture_samples.py fit --live
-python 04_capture_samples.py validation --live
+python 04_solve_extrinsics.py
 ```
 
-## 05　求解与验证
+直接读取示教器当前 TCP 位姿，利用 `T_B_TCP @ T_TCP_C @ T_C_P = T_B_P` 中棋盘板相对基座固定的条件求解。将相机到当前 TCP 的 `T_TCP_C`、棋盘板到基座的 `T_B_P` 和拟合误差保存到 `results/extrinsics.json`。
+
+## 05　另采 12 组验证样本
 
 ```bash
-python 05_extrinsics.py solve
-python 05_extrinsics.py validate
+python 05_capture_validation.py
 ```
 
-使用 `T_B_F = T_B_TCP @ inv(T_F_TCP)` 还原法兰，求解 `T_F_C`。验证的是固定板在基座系下的一致性。 求解集和验证集分别位于 data/fit 和 data/validation。结果保存在 data/results/candidate.json 和 data/results/validation.json。已有文件不会被覆盖，新一轮实验前先归档。
+保持棋盘板、相机安装和 TCP 设置不变，手动选择 12 个新姿态。操作同 03，样本保存到 `data/validation/`。
+
+## 06　独立验证
+
+```bash
+python 06_validate_extrinsics.py
+```
+
+对每组验证数据计算 `T_B_TCP @ T_TCP_C @ T_C_P`，与 04 保存的 `T_B_P` 比较。最大平移误差 ≤ 1 mm 且最大旋转误差 ≤ 0.5° 时通过。结果写入 `results/validation_report.json`。该检查衡量固定板位姿的一致性，绝对定位精度还需独立测量基准。新一轮标定前请归档原有样本、外参和报告。

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import time
 
-from common.camera_io import config_path, ROOT, ROLES, board_parameters, check_profile, read, rgb_parameters, save
+from common.camera_io import config_path, factory_path, ROOT, ROLES, board_parameters, check_profile, read, rgb_parameters, save
 
 
 
@@ -33,7 +33,7 @@ def load_configs(root=ROOT, roles=ROLES):
 
 
 """================================================================================
- * 检查D435相机的连接和配置
+ * 枚举已连接的相机设备及其信息
  ================================================================================"""
 def inventory(rs):
     ctx = rs.context()
@@ -64,7 +64,7 @@ def intrinsics(profile):
 
 
 """================================================================================
- * 检查D435相机的连接和配置
+ * 监控相机的实时状态并生成报告
  ================================================================================"""
 def monitor(rs, configs, devices, seconds, preview):
     if preview:
@@ -134,42 +134,57 @@ def monitor(rs, configs, devices, seconds, preview):
 
 
 """================================================================================
- * 检查D435相机的连接和配置
+ * 添加检查选项到命令行解析器
  ================================================================================"""
 def add_check_options(parser):
+    # 创建互斥参数组
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--list", action="store_true", help="枚举设备，不开流")
-    mode.add_argument("--live", action="store_true", help="按序列号开启所选相机")
-    parser.add_argument("--preview", action="store_true", help="显示 RGB 和原始深度，q 退出")
-    parser.add_argument("--seconds", type=int, default=30)
-    parser.add_argument("--output", type=Path, help="新建实测报告 JSON")
-
+    
+    # 枚举设备模式和实时开启相机模式互斥
+    mode.add_argument("--list", action="store_true")        # 添加 --list 参数，列出已连接的相机
+    mode.add_argument("--live", action="store_true")        # 添加 --live 参数，启动指定相机
+    parser.add_argument("--preview", action="store_true")   # 添加 --preview 参数，开启图像预览
+    parser.add_argument("--seconds", type=int, default=30)  # 设置检测时长，整数类型，默认 30 秒
+    parser.add_argument("--output", type=Path)              # 设置检测报告的保存路径
 
 
 
 """================================================================================
- * 检查D435相机的连接和配置
+ * 执行相机检查，包括列出设备、实时监控和生成报告
  ================================================================================"""
 def check(args, roles=ROLES):
+    # 检查参数合法性，确保秒数为正且 --preview 和 --output 仅在 --live 模式下使用
     if args.seconds <= 0 or ((args.preview or args.output) and not args.live):
         raise ValueError("秒数应为正，--preview 和 --output 仅用于 --live")
+    
+    # 枚举已连接的相机设备
     if args.list or args.live:
         import pyrealsense2 as rs
         devices = inventory(rs)
+    
+    # 如果仅列出设备，则打印设备信息并退出
     if args.list:
         print(json.dumps(devices, indent=2))
         return
+    
+    # 加载相机配置文件
     configs = load_configs(roles=roles)
-    if not args.live:
+    if not args.live:                           # 如果不是实时模式，仅检查配置文件，不访问硬件
         print("仅检查配置，未访问硬件")
-        for role, cfg in configs.items():
+        for role, cfg in configs.items():       # 打印每个角色对应的相机配置信息
             print(role, cfg["serial"] or "待绑定", cfg["width"], cfg["height"], cfg["fps"])
         return
-    report = monitor(rs, configs, devices, args.seconds, args.preview)
-    content = json.dumps(report, indent=2)
+    
+    # 执行相机监控，获取检测报告
+    report = monitor(rs, configs, devices, args.seconds, args.preview)  # 调用监控函数，获取相机检测报告
+    content = json.dumps(report, indent=2)      # 将检测报告转换为 JSON 格式字符串并格式化输出
     print(content)
+    
+    # 如果指定了输出路径，则保存检测报告
     if args.output:
         save(args.output, report)
+    
+    # 检查是否有相机未收到 RGB-D 帧对，如果存在则抛出异常
     if any(not row["pairs"] for row in report["cameras"].values()):
         raise ValueError("存在没有收到 RGB-D 帧对的相机")
 
@@ -177,28 +192,20 @@ def check(args, roles=ROLES):
 
 
 """================================================================================
- * 检查D435相机的连接和配置
+ * 采集相机数据，包括 RGB-D 帧和机械臂状态（如果适用）
  ================================================================================"""
-def capture(role, split, *, robot_ip=None, tcp_offset=None, board_pose_world=None):
+def capture(role, split, *, robot_ip):
     import cv2
     import numpy as np
     from common.calibration import board_pose, ur_pose
 
     root = ROOT / role / "data"
-    info = read(root / "intrinsics/factory.json")
+    info = read(factory_path(ROOT, role))
     cfg = check_profile(role, info)
     sample = dict(role=role, serial=cfg["serial"], split=split, board=read(ROOT / "board.json"))
-    raw = split == "raw"
-    wrist = robot_ip is not None
-    if wrist:
-        if raw or role == "head_camera" or robot_ip != cfg["robot_ip"] or tcp_offset != cfg["tcp_offset"]:
-            raise ValueError("机械臂与当前标定配置不一致")
-        ur_pose(tcp_offset)
-        sample.update(tcp_offset=tcp_offset, robot_ip=robot_ip)
-    elif not raw:
-        if role != "head_camera" or board_pose_world is None:
-            raise ValueError("缺少标定参考位姿")
-        sample["T_W_P"] = board_pose_world
+    if role == "head_camera" or not robot_ip or robot_ip != cfg["robot_ip"]:
+        raise ValueError("Robot IP does not match the wrist camera configuration.")
+    sample["robot_ip"] = robot_ip
     import pyrealsense2 as rs
     with ExitStack() as stack:
         pipe, config = rs.pipeline(), rs.config()
@@ -207,22 +214,19 @@ def capture(role, split, *, robot_ip=None, tcp_offset=None, board_pose_world=Non
             config.enable_stream(stream, cfg["width"], cfg["height"], fmt, cfg["fps"])
         pipe.start(config)
         stack.callback(pipe.stop)
-        if wrist:
-            from rtde_receive import RTDEReceiveInterface
-            robot = RTDEReceiveInterface(robot_ip)
-            stack.callback(robot.disconnect)
+        from rtde_receive import RTDEReceiveInterface
+        robot = RTDEReceiveInterface(robot_ip)
+        stack.callback(robot.disconnect)
         for _ in range(20):
             pipe.wait_for_frames(5000)
-        if wrist:
-            before = robot_state(robot)
+        before = robot_state(robot)
         frames = pipe.wait_for_frames(5000)
         sample["frame_host_time_ns"] = time.monotonic_ns()
-        if wrist:
-            after = robot_state(robot)
-            delta = np.linalg.inv(ur_pose(before["tcp_pose"])) @ ur_pose(after["tcp_pose"])
-            if np.linalg.norm(delta[:3, 3]) > 0.0002 or np.linalg.norm(cv2.Rodrigues(delta[:3, :3])[0]) > 0.001:
-                raise ValueError("采集期间位姿发生变化")
-            sample.update(before=before, **after)
+        after = robot_state(robot)
+        delta = np.linalg.inv(ur_pose(before["tcp_pose"])) @ ur_pose(after["tcp_pose"])
+        if np.linalg.norm(delta[:3, 3]) > 0.0002 or np.linalg.norm(cv2.Rodrigues(delta[:3, :3])[0]) > 0.001:
+            raise ValueError("采集期间位姿发生变化")
+        sample.update(before=before, **after)
         images = {}
         for key, frame in (("color", frames.get_color_frame()), ("depth", frames.get_depth_frame())):
             if not frame:
@@ -230,9 +234,8 @@ def capture(role, split, *, robot_ip=None, tcp_offset=None, board_pose_world=Non
             images[key] = np.asanyarray(frame.get_data()).copy()
             sample[key] = dict(number=frame.get_frame_number(), time_ms=frame.get_timestamp(),
                                domain=str(frame.get_frame_timestamp_domain()))
-    if not raw:
-        pose, err, images["corners"] = board_pose(images["color"], *rgb_parameters(info), **board_parameters(), annotate=True)
-        sample.update(T_C_P=pose.tolist(), mean_px=float(err.mean()))
+    pose, err, images["corners"] = board_pose(images["color"], *rgb_parameters(info), **board_parameters(), annotate=True)
+    sample.update(T_C_P=pose.tolist(), mean_px=float(err.mean()))
     sample["id"] = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
     folder = root / split / sample["id"]
     folder.mkdir(parents=True, exist_ok=False)
@@ -246,7 +249,7 @@ def capture(role, split, *, robot_ip=None, tcp_offset=None, board_pose_world=Non
 
 
 """================================================================================
- * 检查D435相机的连接和配置
+ * 采集相机数据，包括 RGB-D 帧和机械臂状态（如果适用）
  ================================================================================"""
 def robot_state(robot):
     import numpy as np

@@ -6,11 +6,25 @@ ROOT = Path(__file__).resolve().parents[1]
 ROLES = ("left_camera", "right_camera", "head_camera")
 
 
-def config_path(root, role):
-    folder = root / role
+HEAD_SAMPLE_COUNTS = {"calibration": 18, "validation": 12}
+HEAD_ARMS = {"ur3e": "right", "ur3": "left"}
+
+
+def calibration_dir(root, role, folder, model):
+    path = root / role / folder
     if role == "head_camera":
-        folder = folder / "config"
-    return folder / "config.json"
+        if model not in HEAD_ARMS:
+            raise ValueError("Choose ur3e or ur3 for head camera calibration.")
+        return path / model
+    return path
+
+
+def config_path(root, role):
+    return root / role / "config/config.json"
+
+
+def factory_path(root, role):
+    return root / role / "config/factory.json"
 
 
 def read(path):
@@ -54,23 +68,21 @@ def board_parameters(root=ROOT):
     return dict(inner=inner, pitch_m=board["square_size_m"])
 
 
-def factory(role):
-    info = read(ROOT / role / "data/intrinsics/factory.json")
-    check_profile(role, info)
-    return info
-
-
-def load_samples(role, split):
-    folder = ROOT / role / "data"
-    info = read(folder / "intrinsics/factory.json")
-    cfg = check_profile(role, info)
+def load_samples(role, split, model=None):
+    folder = calibration_dir(ROOT, role, "data", model)
+    info = read(factory_path(ROOT, role))
+    cfg = check_profile(role, info, root=ROOT)
     rows = [read(p) for p in sorted((folder / split).glob("*/sample.json"))]
+    if role == "head_camera":
+        required = HEAD_SAMPLE_COUNTS[split]
+        if len(rows) != required:
+            raise ValueError(f"{model} requires exactly {required} {split} samples, found {len(rows)}.")
     if not rows:
         raise ValueError(f"{role} 缺少 {split} 样本")
     board = read(ROOT / "board.json")
     keys = ["serial"]
     if role != "head_camera":
-        keys.extend(["robot_ip", "tcp_offset"])
+        keys.append("robot_ip")
     for row in rows:
         if (row["board"] != board or row["role"] != role or row["split"] != split
                 or any(row[k] != cfg[k] for k in keys)):
