@@ -1,96 +1,57 @@
-# 双臂装配项目的仿真与专家示范采集
+# WS20 双臂仿真与专家数据采集
 
-[工程首页](../README.md) · [策略训练与推理](../XPolicyLab/README.md)
+[工程首页](../README.md) · [文件结构](#文件结构) · [抓取流程](#双臂抓取与带件回程) · [批量采集与 ACT 试训](#ws20-双臂抓取回程与-act-试训) · [官方任务与抓瓶基线](docs/official.md)
 
-本目录基于 RoboTwin 2.0，负责搭建仿真场景、控制双臂、采集专家示范和判断任务是否成功。当前基线是 ALOHA 双臂抓瓶。自定义平台采用左 UR3、右 UR3e 和双 PGI-140-80 夹爪，用于 WS20 航空接插件装配，目前支持第一版整机预览、三支柱卡扣取放试验和双臂抓取运动学回放。
+当前任务是让左侧 UR3 抓取公头，右侧 UR3e 抓取母头，双臂提升后带件回到默认位姿。仿真轨迹以 30 Hz 更新，三路相机和专家数据以 15 Hz 采样。当前流程止于带件回程，插接和真机闭环仍待验证。
 
-## 文件结构
+## 从这里开始
 
-下图列出主要目录和常用入口。标注“本机”的内容由下载或实验生成，不随 Git 仓库分发。
+在本目录打开终端，使用已配置的 Miniconda 环境。以下命令只做仿真预览，不保存数据。
 
-```text
-RoboTwin/
-├── assets/                         # 仿真资源
-│   ├── _download.py                # 官方资源下载程序
-│   ├── custom/b0/                  # 自定义第一版双臂平台
-│   │   ├── scene.json              # 模型路径、相机参数和 WS20 摆位
-│   │   ├── ws20.json               # ABS 座接触参数和 WS20 待测参数
-│   │   ├── cable.py                # 铝合金头、柔性粗护套和细线缆
-│   │   ├── clips.py                # ABS 支撑座的三支柱接触与回弹
-│   │   ├── collision.py            # 夹指和 WS20 原网格碰撞检查
-│   │   └── __init__.py             # SAPIEN 资源加载入口 load_b0
-│   ├── embodiments/                # 机器人模型与安装配置（本机）
-│   └── objects/                    # 物体模型与抓取点（本机）
-├── data/
-│   ├── decode_image_bit.py         # 图像解码
-│   ├── process_stuck.py            # 轨迹处理
-│   └── demo_test/                  # 双臂抓瓶基线数据（本机）
-├── description/
-│   ├── objects_description/        # 物体描述
-│   ├── task_instruction/           # 任务指令模板
-│   └── utils/                      # 按轨迹生成指令
-├── env_cfg/
-│   ├── aloha_agilex.yml            # 当前机器人环境配置
-│   ├── robot/                      # 机械臂与夹爪动作维度
-│   ├── task_config/                # 采集预设、相机参数和机器人资源路径
-│   └── eval/                       # 评估任务清单与远程服务配置
-├── envs/
-│   ├── _GLOBAL_CONFIGS.py          # 全局路径和常量
-│   ├── _base_task.py               # 仿真任务基类
-│   ├── camera/camera.py            # 相机创建与图像采集
-│   ├── robot/
-│   │   ├── robot.py                # 机器人加载与控制
-│   │   └── planner.py              # 运动规划
-│   ├── utils/                      # 动作、物体、坐标变换与数据保存
-│   ├── model_utils.py              # 枚举物体模型编号
-│   ├── official/                   # RoboTwin 官方参考任务
-│   │   ├── adjust_bottle.py        # 调整瓶子姿态
-│   │   ├── handover_block.py       # 双臂交接方块
-│   │   ├── lift_pot.py             # 双臂协同抬锅
-│   │   └── pick_dual_bottles.py    # 双臂抓瓶基线任务
-│   └── custom/                     # 本项目自定义任务
-│       ├── ws20_grasp.py           # B0 双臂抓取公母头、提升与带件回程
-│       ├── _ws20_contact.py        # 抓取干涉检查与线缆接触
-│       └── _ws20_grip.py           # 夹爪指令、夹持受力和滑移判定
-├── eval_result/                    # 策略评估结果与视频（本机）
-├── scripts/
-│   ├── _install.sh                 # 安装仿真依赖
-│   ├── _download_assets.sh         # 下载、解压资源并更新路径
-│   ├── ws20/                       # WS20 仿真调试与录制
-│   │   ├── preview_b0.py           # B0 预览、卡扣试验与双臂抓取入口
-│   │   ├── ws20_record.py          # 三路图像、关节状态、下一帧目标和预览视频
-│   │   └── ws20_frames.py          # 预览面板和坐标轴
-│   ├── test_render.py              # 渲染测试
-│   ├── collect_data.py             # 搜索成功种子、回放并保存示范
-│   ├── create_object_data.py       # 制作自定义物体数据
-│   ├── eval_policy.sh              # 策略评估入口
-│   └── eval_policy_xpolicylab.py   # 对接 XPolicyLab 的仿真评估
-├── collect_data.sh                 # 专家示范采集入口
-├── visualize_data.py               # 同步回放三路图像和双臂状态
-├── LICENSE                         # MIT 许可证
-└── README.md                       # 本文档
+```bash
+conda activate RoboTwin
+python scripts/ws20/preview_b0.py --grasp --cable-seed 106
 ```
 
-## 如何阅读仿真环境代码
-
-[官方示例](envs/official/) 中保留四个任务。建议先读任务的 `load_actors`、`play_once` 和 `check_success`，依次了解场景创建、专家动作和成功判定。
-
-| 任务 | 可借鉴的动作 |
+| 想做什么 | 从哪里入手 |
 | --- | --- |
-| [双臂抓瓶](envs/official/pick_dual_bottles.py) | 两臂分别抓住物体并移动到目标位置，作为训练与评估基线 |
-| [调整瓶子](envs/official/adjust_bottle.py) | 根据物体初始姿态选择机械臂，抓取并调整方向 |
-| [交接方块](envs/official/handover_block.py) | 两臂交接物体，利用功能点对齐目标后放置 |
-| [双臂抬锅](envs/official/lift_pot.py) | 两臂抓住同一物体的不同接触点，协同抬升。需要额外的 `060_kitchenpot` 模型 |
+| 启动仿真、选择预览或录制模式 | [preview_b0.py](scripts/ws20/preview_b0.py) 的 `main()` |
+| 修改双臂速度、夹爪指令、抓取高度、提升量 | [ws20.json](assets/custom/b0/ws20.json) 的 `grasp_preview` |
+| 修改桌面高度、工件摆放或光照 | [scene.json](assets/custom/b0/scene.json)，由 [load_b0()](assets/custom/b0/__init__.py) 加载 |
+| 修改机器人几何、初始关节角或相机分辨率 | 上级目录的 [整机 URDF](../dual_arm_model/dual_pgi.urdf)、[初始姿态](../dual_arm_model/pregrasp.json)、[D435 参数](../dual_arm_model/d435_rgb.json) |
+| 修改六阶段动作、起始静止时间、轨迹和采样频率 | [ws20_grasp.py](envs/custom/ws20_grasp.py) 的 `_attempt()`、`INITIAL_HOLD_S`、`FPS`、`CAMERA_FPS` |
+| 修改右侧三路小窗、坐标轴和 Replay | [ws20_frames.py](scripts/ws20/ws20_frames.py) 的 `CameraViews` 和 `WS20Frames` |
+| 查看图像、状态和下一步动作如何对齐 | [ws20_record.py](scripts/ws20/ws20_record.py) 的 `record()` |
+| 批量采集与训练 | [collect_ws20.sh](scripts/ws20/collect_ws20.sh) 逐个运行种子，[train_ws20.py](../XPolicyLab/policy/ACT/train_ws20.py) 读取 HDF5 |
 
-上述官方任务采集和评估时只填任务名，例如 `pick_dual_bottles`，无需添加目录前缀。自定义任务请避开官方任务名和公共模块名，重名时优先加载公共模块和官方任务。
+## 文件怎样串起来
 
-四个任务共用[任务基类](envs/_base_task.py)、[全局配置](envs/_GLOBAL_CONFIGS.py)、[相机](envs/camera/)、[机器人与规划器](envs/robot/)和[场景工具](envs/utils/)。[模型工具](envs/model_utils.py)用于枚举物体模型编号。
+```text
+scripts/ws20/collect_ws20.sh                 批量模式按种子调用下方入口
+└── scripts/ws20/preview_b0.py              单次运行从这里开始
+    ├── envs/custom/ws20_grasp.py           加载场景、规划、检查抓取结果
+    │   ├── assets/custom/b0/               场景配置、线缆、支撑座和碰撞几何
+    │   ├── ../dual_arm_model/              共用的机器人模型、材质和相机参数
+    │   └── envs/custom/_ws20_*.py          干涉检查与夹持物理计算
+    ├── scripts/ws20/ws20_frames.py         交互预览
+    ├── scripts/ws20/showcase.py            场景外观和可选的正面展示视频
+    └── scripts/ws20/ws20_record.py         录制通过检查的示范
+        └── episode_XXXXXXX.hdf5            由 ../XPolicyLab/policy/ACT/train_ws20.py 读取
+```
 
-新增轴孔装配任务时，在[自定义任务目录](envs/custom/)中创建 `shaft_hole_assembly.py`，定义同名任务类，使用 `from envs._base_task import Base_Task` 导入基类，补充[任务指令](description/task_instruction/)和[物体描述](description/objects_description/)，再更新[评估任务清单](env_cfg/eval/all_tasks.yml)与[最大执行步数](env_cfg/task_config/_eval_step_limit.yml)。[指令生成器](description/utils/generate_episode_instructions.py)会根据每条轨迹的物体和动作信息填充模板。
+批采示例将数据写入 `data/ws20_15hz/grasp/seed_<种子>/`。每个种子目录下有 `collect.log`，成功轨迹的 `episode_XXXXXXX/` 中有 HDF5 和三视角 `preview.mp4`。输出目录由命令指定。相机采样率变更时，同步检查 ACT 的 `FPS`、`CHUNK` 和训练数据目录。
+
+**整理文件时保留这几个边界。** `data/` 下还有两个 Python 工具，`assets/` 下也有自定义场景源码。官方任务使用的 `env_cfg/`、`description/`、`assets/embodiments/` 和 `assets/objects/` 与 WS20 分开管理。共享模型和 ACT 代码分别位于与 `RoboTwin/` 同级的 `dual_arm_model/` 和 `XPolicyLab/` 中，单独复制 `RoboTwin/` 会缺少依赖。
 
 ## 预览自定义平台 B0
 
-在 RoboTwin 虚拟环境中进入本目录，执行 `python scripts/ws20/preview_b0.py` 打开 SAPIEN 界面。加上 `--check` 可检查整机加载和三路 RGB 渲染后退出。
+WS20 预览和录制按零件区分材质。头部支架的立柱与横梁采用 40×40 mm 铝型材外观，连接 D435 的打印座为白色 ABS。双臂梯形安装座为铝板，下方四根支撑为 30×30 mm 铝型材。截面尺寸取自现有 STL。机器人外观由 [共享材质配置](../dual_arm_model/materials/materials.json) 和 [零件映射](../dual_arm_model/materials/robot_materials.json) 控制，调用 `load_b0()` 即生效。[showcase.py](scripts/ws20/showcase.py) 负责背景和 WS20 工件等场景外观。
+
+头部相机与左右腕部相机均从 [d435_rgb.json](../dual_arm_model/d435_rgb.json) 读取配置。头部采用 1280×720，双腕共用 `wrist_resolution`，当前为 640×360，视场角不变。删除该字段可恢复三路同分辨率。
+
+共享 URDF 已采用桌面至双臂支撑板下表面的实测净高 159.5 mm。工作面、支撑板下表面和平台原点的世界高度依次为 755、914.5 和 989.5 mm。头部相机支架随安装座升高。
+
+在 RoboTwin 虚拟环境中进入本目录，执行 `python scripts/ws20/preview_b0.py` 打开 SAPIEN 界面。右侧三个小窗从上到下依次显示头部、左腕、右腕相机的实时画面，抓取和 Replay 时同步更新。小窗等比缩放显示，原始分辨率保持为头部 1280×720、双腕各 640×360。加上 `--check` 可检查整机加载和三路 RGB 渲染后退出。
 
 运行 `python scripts/ws20/preview_b0.py --wrist` 查看右腕总成。该模式单独显示全开夹爪、胶垫、打印支架和 D435。两套预览共用 `dual_arm_model/modules/wrist_finish.png`。镜头与指根螺钉使用外观贴图，不参与碰撞或标定。
 
@@ -99,7 +60,7 @@ RoboTwin/
 [场景配置](assets/custom/b0/scene.json)直接引用 [第一版模型](../dual_arm_model/) 的 `dual_pgi.urdf`、`pregrasp.json`、[共用 RGB 参数](../dual_arm_model/d435_rgb.json) 和四份 WS20 零件 URDF。平台和夹爪坐标系取自整机 URDF，公母头和支撑座坐标系取自各零件 URDF 的根连杆。整机已包含桌面、双臂、夹爪、相机及支架。调用 `from assets.custom.b0 import load_b0` 后，向 `load_b0(scene)` 传入空场景，返回整机、相机字典和 WS20 分件字典。不要重复加载官方桌面和机器人。
 
 - 两臂按关节名恢复预抓取位姿，CAD 零位两指基面间距 48 mm，装上两片胶垫后净开度 44.6 mm。头部和双腕相机采用 D435 标称 RGB 参数，未做实机标定。
-- `platform_xy_m` 以双臂基座中点为原点，单位为米。沿用左公右母的摆放约定。两座底面圆心的 XY 暂取旧程序竖直抓取时的 TCP 投影，假设夹爪与接插件同轴，未实测旧夹具的横向偏移。座间距 300 mm。座底贴合 B0 桌面，世界系 Z 为 755 mm，平台系 Z 为 −145 mm。旧抓取高度不参与摆位。
+- `platform_xy_m` 以双臂基座中点为原点，单位为米。沿用左公右母的摆放约定。两座底面圆心的 XY 暂取旧程序竖直抓取时的 TCP 投影，假设夹爪与接插件同轴，未实测旧夹具的横向偏移。座间距 300 mm。座底贴合桌面，世界系 Z 为 755 mm，平台系 Z 为 −234.5 mm。旧抓取高度不参与摆位。
 
 ### 双臂抓取与带件回程
 
@@ -118,27 +79,33 @@ B0 当前由 [preview_b0.py](scripts/ws20/preview_b0.py) 启动，尚未接入�
 
 | 阶段 | 动作 |
 |---|---|
-| 1 | 双臂从默认关节角开始，胶垫间净开度 44.6 mm |
-| 2 | 通过关节空间五次时间插值到达各自工件正上方，TCP 离桌 130 mm |
-| 3 | 工具 +Z 竖直向下，沿工件轴线下降，首选 TCP 离桌 30 mm，下降行程 100 mm |
+| 1 | 双臂在默认关节角静止 2 秒，胶垫间净开度 44.6 mm |
+| 2 | 通过关节空间五次时间插值到达各自工件正上方，TCP 离桌 80 mm |
+| 3 | 工具 +Z 竖直向下，沿工件轴线下降，首选 TCP 离桌 30 mm，对应下降行程 50 mm |
 | 4 | 向四个限力直线关节发令，双爪同步闭合，检查实际接触力 |
-| 5 | 保持姿态提升 40 mm，支柱随工件退出而回弹 |
-| 6 | 经上方接近点返回默认臂姿，保持夹紧，检查两端面相向及轴线偏差 |
+| 5 | 保持姿态慢速竖直提升至 TCP 离桌 80 mm，支柱随工件退出而回弹 |
+| 6 | 从慢速提升终点直接返回默认臂姿，保持夹紧一秒并检查滑落 |
 
 公母头绕各自座中心的竖直轴独立随机旋转 0–360°，支撑座固定。省略种子时程序打印本次种子，加 `--cable-seed 7` 可复现。线缆随接插件转动后在重力下求平衡。如果初始落线与场景相交，仅在初始化时重新选择无穿透的落线方向，保留接插件角度。
 
-抓取前按护套方向选择腕角。夹紧后先竖直提升至安全点，再用 3 秒按五次插值将两臂的 12 个关节平滑送回默认角度，夹爪保持闭合。回程期间线缆受重力下垂，手腕不再跟随线尾摆动。到位后停留 1 秒观察线缆回弹。首选抓取高度 30 mm，胶垫沿高度覆盖约 31.0–58.4 mm（胶垫前沿距指端 1 mm），回程端面间距约 150 mm。若该高度找不到可行轨迹，再试 32 和 34 mm。定位键相位尚未校准。候选参数见 [ws20.json](assets/custom/b0/ws20.json)。
+首次播放、Replay 和新录制的轨迹共用同一段起始静止动作。轨迹以 30 Hz 更新，三路相机每两步同步采集一次（15 Hz）。前 30 组样本的目标关节状态与当前状态相同，三路相机持续采图。
 
+慢速下降起点和慢速提升终点分别由 `ws20.json` 的 `grasp_preview.approach_m` 和 `grasp_preview.lift_end_height_m` 控制，均为指尖 TCP 到桌面的垂直距离，单位为米。
+
+双臂运动速度由 `ws20.json` 中的 `grasp_preview.arm_speed_scale` 控制，默认 0.75。接近用时 4 秒。按首选抓取高度 30 mm 计算，下降约 3.03 秒，提升约 3.33 秒。抓取前分别计算左右夹爪朝向，见下方腕角选择说明。慢速提升结束后，用 4 秒按五次插值将两臂的 12 个关节平滑送回默认角度，夹爪保持闭合。回程期间线缆受重力下垂，手腕不再跟随线尾摆动。到位后停留 1 秒观察线缆回弹。首选抓取高度 30 mm，胶垫沿高度覆盖约 31.0–58.4 mm（胶垫前沿距指端 1 mm），回程端面间距约 150 mm。若该高度找不到可行轨迹，再试 32 和 34 mm。定位键相位尚未校准。候选参数见 [ws20.json](assets/custom/b0/ws20.json)。
+
+- **腕角选择**。每个夹爪的目标 XY 取自对应接插件的实际位姿。用接插件中心指向护套末端的向量在平台 XY 平面上的投影计算工具绕自身 Z 轴的角度。左右腕各自以护套轴线确定的初始角为基准，按 `wrist_step_deg`（5°）独立搜索。最大相对偏转 `wrist_max_offset_deg` 为 90°，包含 −90° 和 +90° 两端。同臂自碰撞会排除当前高度下该侧的相同腕角。线缆推挤超限时优先调整相关侧，保留后续复查机会。若仍无可行轨迹，再按 `alternative_heights_m` 尝试其他高度。日志中的角度是工具目标朝向，具体关节角由逆运动学求解。
+- 候选仅在闭合前切换。所有候选都失败时，预览打印原因并以非零状态退出，批采脚本跳过该种子。不会保存失败示范。
 - 全程按 30 Hz 检查双臂、平台、座和金属头的刚性干涉，排除固定装配、相邻连杆及规定的配合接触。离散检测可能漏掉帧间碰撞。
 - 接近和下降时，胶垫到对应金属头至少留 2 mm。闭合前及闭合过程中，每帧每根线与机械臂接触的单元长度合计暂限 20 mm，接触修正引起的最大节点位移暂限 2 mm。
-- 在 `ws20.json` 的 `grasp_preview.gripper.command` 中调整位置、速度和力度。默认 `position=260` 对应未计胶垫的标称目标开度 20.8 mm，`velocity=50` 对应单指约 28.6 mm/s，`force=50` 暂按单指限力 12 N 估算。速度和力度换算均未实测标定。
+- 在 `ws20.json` 的 `grasp_preview.gripper.command` 中调整位置、速度和力度。默认 `position=260` 对应未计胶垫的标称目标开度 20.8 mm，`velocity=37.5` 对应单指约 21.4 mm/s，`force=50` 暂按单指限力 12 N 估算。速度和力度换算均未实测标定。
 - 两爪同步执行 `SimDHGripper.grasp_gripper()`。四块胶垫各用一个 PhysX D6 直线关节驱动，共用同侧两指的平均行程限制预压。[胶垫](../dual_arm_model/pgi_pad.json)实测长 27.4 mm、宽 18.5 mm，单侧有效厚度按裸爪和带垫最大开度差推算为 1.7 mm，等效驱动刚度 40 N/mm。力限按物理步长换算成冲量，接触力读数为一帧内法向冲量之和除以帧时长。
 - `read_set_position()` 和 `read_current_position()` 分别返回目标与实际开度指令值。`get_gripper_feedback()` 返回 0 运动中、1 未夹住、2 夹住、3 夹持失稳。
 
 ### WS20 夹持受力与失稳判定
 
-- 仅在闭合前允许更换候选路径。开始闭合后，空夹、滑落、碰撞或回位验收失败均终止本次任务，不重新规划。失败后停住手腕，继续仿真约 1 秒供回放，界面末帧显示 FAIL。Replay 只重放原轨迹，失败时跳过录制，`--check` 返回非零退出码。
-- 每帧检查两爪。双指法向力均达到 1 N 时记下接头相对工具的位置。相对位移超过 3 mm，或连续 3 帧任一指法向力不超过 0.01 N，判定失稳。闭合结束时两侧均应压住工件。带件回位还须通过原有同轴检查，横向误差上限 0.1 mm，相向轴点积不大于 −0.99999。
+- 仅在闭合前允许更换候选路径。开始闭合后，空夹、滑落或碰撞均终止本次任务，不重新规划。失败后停住手腕，继续仿真约 1 秒供回放，界面末帧显示 FAIL。Replay 只重放原轨迹，失败时跳过录制，`--check` 返回非零退出码。
+- 每帧检查两爪。双指法向力均达到 1 N 时记下接头相对工具的位置。相对位移超过 3 mm，或连续 3 帧任一指法向力不超过 0.01 N，判定失稳。闭合结束时两侧均应压住工件。带件回程期间继续检查双爪夹持稳定性。
 - `grasp_preview.physics` 设置每帧 40 个物理子步、滑移阈值、失联帧数和失败后的观察时间。闭合至回程期间，两个金属头各按 45 g 动态刚体求解，六根支柱由带扭簧的转动关节驱动。工件由重力、线缆静载和接触力推动。支柱法向力之和不等于轴向拔出阻力。
 - 机械臂沿规划轨迹运动。PhysX 接触场景包含胶垫、金属头、座和桌面。其余刚性指体和机械臂通过原网格做干涉检查。动态头部和支柱使用 CAD 分段凸包近似，端面孔洞与细纹不适合直接用于插接。胶垫由刚性接触面与弹性驱动近似，材料与关节参数均待实测。
 - 胶垫静摩擦系数暂取 0.70，参考 Festo《Info 139》第 5 页的橡胶夹指与未润滑铝件摩擦系数。动摩擦系数 0.50 为试算值，参考[轮胎橡胶与钢板滑动试验图 13](https://www.jstage.jst.go.jp/article/shigentosozai/122/3/122_3_119/_pdf#page=6)的量级。材料、接触压力和表面状态不同，实机使用前需测量。参数见 `ws20.json` 的 `grasp_preview.pad` 和各自的 `connector`。
@@ -151,9 +118,9 @@ B0 当前由 [preview_b0.py](scripts/ws20/preview_b0.py) 启动，尚未接入�
 
 细线缆参考 [JOCA RVVP 12×0.2 mm²](https://joca-cable.com/electrical-cable/rvvp/) 的线密度 82.5 g/m，保留 CAD 外径 8 mm。从护套末端量起每根长 200 mm，估重 16.5 g，连同粗护套共 220 mm、19 g。离散杆模型直接使用线密度，实物型号和质量待核对。
 
-线尾自由放置，`scene.json` 中的 `wire_direction` 给出零角度参考方向。离散杆考虑重力、惯性、弯曲和阻尼。桌面用无摩擦水平面近似，遇到夹具、桌架或座的网格时，按局部接触法向迭代求解线缆形状。从护套到首个触台节点的线重作为竖直力施加在护套根部，未求解线缆扭转、接触摩擦及完整的双向耦合。
+线尾自由放置，`scene.json` 中的 `wire_direction` 给出零角度参考方向。离散杆考虑重力、惯性、弯曲和阻尼。桌面用无摩擦水平面近似，遇到夹具、桌架或座的网格时，按局部接触法向迭代求解线缆形状。第 5 步慢速抬升至离桌 80 mm 后，从第 6 步带件回程开始，允许线缆接触夹爪、机械臂、工件、桌面、支架和其他线缆段。接触时先根据上一帧线缆在对方局部坐标系中的位置选择接触面，随后按当前网格复查和修正。刚性零件间的干涉检查和夹持失稳判定保持不变。每帧最多修正 8 次，最后一次仍须通过网格相交检查。求解不收敛或仍有穿透时，该轨迹不采集。可用 `python -B scripts/ws20/preview_b0.py --grasp --check --cable-seed 1379427900` 复查双指接触场景。
 
-采用内倾支架和 1 mm 胶垫退距后，种子 `357` 在本机通过六阶段检查，横向偏差 0.051 mm。单次仿真结果不代表实机精度。
+从护套到首个触台节点的线重作为竖直力施加在护套根部，未求解线缆扭转、接触摩擦及完整的双向耦合。
 
 ### 正面展示视频
 
@@ -168,10 +135,33 @@ python scripts/ws20/preview_b0.py --grasp --cable-seed 357 --check --showcase da
 ### 保存单次 WS20 专家示范
 
 ```bash
-python scripts/ws20/preview_b0.py --grasp --cable-seed 357 --check --record data/ws20
+python scripts/ws20/preview_b0.py --grasp --cable-seed 357 --check --record data/ws20_15hz/single
 ```
 
-仅在规划通过后回放采集。每次在指定目录下新建一个编号目录，保存三视角拼接视频 `preview.mp4` 和 HDF5。三路相机在同一仿真姿态下渲染，按头部、左腕、右腕排序。HDF5 中的 `vision` 保存各路原尺寸 JPEG 序列，`state` 为当前关节角（rad）与归一化夹爪行程（按未加垫的 0–80 mm 标称开度换算），`action` 为下一帧目标。时间戳单位为秒，阶段编号从 0 开始。闭合耗时随指令和接触位置变化，N 帧对应 N−1 组状态和动作。B0 的训练配置及部署接口需另行接入。
+仅在规划通过后回放采集。每次在指定目录下新建一个编号目录，保存三视角拼接视频 `preview.mp4` 和 HDF5。三路相机在同一仿真姿态下渲染，按头部、左腕、右腕排序。HDF5 中的 `vision` 保存各路原尺寸 JPEG 序列，`state` 为当前关节角（rad）与归一化夹爪行程（按未加垫的 0–80 mm 标称开度换算），`action` 为下一帧目标。时间戳单位为秒，阶段编号从 0 开始。闭合耗时随指令和接触位置变化，按 15 Hz 取样后的 N 帧对应 N−1 组状态和动作。下方 ACT 试训读取包含完整回程的六阶段示范。完整回程的策略部署接口仍待接入。
+
+### 回放已录制的示范
+
+在 `RoboTwin/` 下运行 `python visualize_data.py`，默认打开 `data/ws20_15hz/` 下最近修改的示范，包含单次和批量录制。其他目录可用 `python visualize_data.py --file 路径/episode_0000000.hdf5` 指定。没有 WS20 示范时，若存在官方抓瓶第 0 条轨迹，则回放该轨迹。
+
+画面从左到右为左腕、头部、右腕，显示时等比缩放。下方显示当前状态、下一步目标、差值、录制时间和抓取阶段。空格暂停或继续，A / D 逐帧后退或前进，R 重播，Q 或 Esc 退出。
+
+### WS20 双臂抓取回程与 ACT 试训
+
+在仓库根目录运行。使用 Python 3.10、可用的 NVIDIA Vulkan 和 CUDA 环境。本机的 `RoboTwin` 环境使用 PyTorch 2.11.0+cu128，配套 torchvision 0.26.0+cu128。另建环境时先安装匹配的 PyTorch 和 torchvision，再运行 `python -m pip install -r RoboTwin/scripts/ws20/requirements.txt`。首次训练需缓存或下载 ResNet-18 预训练权重。
+
+```bash
+conda activate RoboTwin
+export PYTHONNOUSERSITE=1 OMP_NUM_THREADS=2
+bash RoboTwin/scripts/ws20/collect_ws20.sh RoboTwin/data/ws20_15hz/grasp 2 106 126 357 665
+python XPolicyLab/policy/ACT/train_ws20.py RoboTwin/data/ws20_15hz/grasp \
+  XPolicyLab/policy/ACT/checkpoints/ws20_grasp_15hz_trial --epochs 30 --batch 8
+```
+
+- [批采脚本](scripts/ws20/collect_ws20.sh) 使用 `--grasp --check`，执行抓取、提升、携带工件返回默认臂姿并保持一秒。按种子保存日志、三视角视频和 HDF5。重跑时跳过已录制的种子，请使用新目录，避免混入旧数据。
+- [训练入口](../XPolicyLab/policy/ACT/train_ws20.py) 读取 15 Hz 数据，请与旧的 30 Hz 数据分目录存放。仅使用标记为 `ws20_grasp` 且阶段编号依次覆盖 0–5 的仿真 HDF5。按头、左腕、右腕顺序将 RGB 等比缩至 320×180。14 维向量按左臂六关节、左爪、右臂六关节、右爪排列。夹爪标签来自仿真反馈，不能直接用作实机闭合指令。
+- 至少需要两个不同摆放种子。按数值排序，最大的约 20% 种子留作验证，至少一个。仅用训练集计算归一化统计量。默认每隔 5 帧取一个起点，预测连续 15 帧（1 秒）的绝对目标。试训把选中的图像缓存在内存中。
+- 训练输出目录须为新目录。`run.json` 记录划分和参数，`metrics.csv`、`loss_curves.png` 记录损失，`policy_best.ckpt` 按验证总损失选择。重新载入后仅输入当前图像与状态，`offline.json` 对比 ACT 和保持当前姿态的整段平均绝对误差。离线误差不能据此换算为闭环抓取成功率。
 
 ### WS20 三支柱弹性卡扣
 
@@ -196,7 +186,7 @@ python scripts/ws20/preview_b0.py --grasp --cable-seed 357 --check --record data
 
 公头、母头各自的 XY 平面与插接端面重合，+Z 垂直端面、由工件内部指向外部。两者在原始 CAD 中均以 X = 0 为插接端面，外法线为 CAD +X。默认插接端朝下，故两者的 +Z 均指向平台 −Z。绕轴零位暂沿用 CAD 定义。
 
-平台原点在世界系为 (0, 0, 900) mm。+X 从左基座指向右基座，−Y 指向桌面工作区，+Z 垂直台面向上。
+平台原点在世界系为 (0, 0, 989.5) mm。+X 从左基座指向右基座，−Y 指向桌面工作区，+Z 垂直台面向上。
 
 左、右夹爪 TCP 分别与 UR3、UR3e 的零工具偏移末端系 `tool0` 同向。B0 中各自沿局部 +Z 平移 167.5 mm，X、Y 偏移和相对旋转均为零。这个距离是模型名义值，已包含在 URDF 中。运行 `python scripts/ws20/preview_b0.py --check` 可核对下列默认位姿。
 
@@ -204,95 +194,85 @@ python scripts/ws20/preview_b0.py --grasp --cable-seed 357 --check --record data
 |---|---|---|
 | 左夹爪 | (−100, −400, 100) | −Z、+Y、+X |
 | 右夹爪 | (100, −400, 100) | +Z、+Y、−X |
-| 公座 | (−150, −342, −145) | +X、+Y、+Z |
-| 母座 | (150, −342, −145) | +X、+Y、+Z |
-| 公头 | (−150, −342, −140) | −X、+Y、−Z |
-| 母头 | (150, −342, −140) | −X、+Y、−Z |
+| 公座 | (−150, −342, −234.5) | +X、+Y、+Z |
+| 母座 | (150, −342, −234.5) | +X、+Y、+Z |
+| 公头 | (−150, −342, −229.5) | −X、+Y、−Z |
+| 母头 | (150, −342, −229.5) | −X、+Y、−Z |
 
-## 先回放一条已有示范
+## 文件结构
 
-以下命令均从本目录执行。先激活已配置的仿真环境。如果本机已有抓瓶数据，可以直接查看第 0 条轨迹，无需重新采集。
+下图列出主要目录和常用入口。标注“本机”的内容由下载或实验生成，不随 Git 仓库分发。
 
-```bash
-python visualize_data.py 0
+```text
+RoboTwin/
+├── assets/                         # 仿真资源
+│   ├── _download.py                # 官方资源下载程序
+│   ├── custom/b0/                  # 自定义第一版双臂平台
+│   │   ├── scene.json              # 模型路径、相机参数和 WS20 摆位
+│   │   ├── ws20.json               # ABS 座接触参数和 WS20 待测参数
+│   │   ├── cable.py                # 铝合金头、柔性粗护套和细线缆
+│   │   ├── clips.py                # ABS 支撑座的三支柱接触与回弹
+│   │   ├── collision.py            # 夹指和 WS20 原网格碰撞检查
+│   │   └── __init__.py             # SAPIEN 资源加载入口 load_b0
+│   ├── embodiments/                # 机器人模型与安装配置（本机）
+│   └── objects/                    # 物体模型与抓取点（本机）
+├── data/
+│   ├── decode_image_bit.py         # 图像解码
+│   ├── process_stuck.py            # 旧版 PKL 轨迹删除与种子重排，WS20 不使用
+│   ├── ws20_15hz/                  # WS20 采集目录示例，首次录制时生成
+│   └── demo_test/                  # 双臂抓瓶基线数据（本机）
+├── docs/official.md                # 官方任务、环境准备与抓瓶基线
+├── description/
+│   ├── objects_description/        # 物体描述
+│   ├── task_instruction/           # 任务指令模板
+│   └── utils/                      # 按轨迹生成指令
+├── env_cfg/
+│   ├── aloha_agilex.yml            # 官方抓瓶环境配置
+│   ├── robot/                      # 机械臂与夹爪动作维度
+│   ├── task_config/                # 采集预设、相机参数和机器人资源路径
+│   └── eval/                       # 评估任务清单与远程服务配置
+├── envs/
+│   ├── _GLOBAL_CONFIGS.py          # 全局路径和常量
+│   ├── _base_task.py               # 仿真任务基类
+│   ├── camera/camera.py            # 相机创建与图像采集
+│   ├── robot/
+│   │   ├── robot.py                # 机器人加载与控制
+│   │   └── planner.py              # 运动规划
+│   ├── utils/                      # 动作、物体、坐标变换与数据保存
+│   ├── model_utils.py              # 枚举物体模型编号
+│   ├── official/                   # RoboTwin 官方参考任务
+│   │   ├── adjust_bottle.py        # 调整瓶子姿态
+│   │   ├── handover_block.py       # 双臂交接方块
+│   │   ├── lift_pot.py             # 双臂协同抬锅
+│   │   └── pick_dual_bottles.py    # 双臂抓瓶基线任务
+│   └── custom/                     # 本项目自定义任务
+│       ├── ws20_grasp.py           # B0 双臂抓取公母头、提升与带件回程
+│       ├── _ws20_contact.py        # 抓取干涉检查与线缆接触
+│       └── _ws20_grip.py           # 夹爪指令、夹持受力和滑移判定
+├── eval_result/                    # 策略评估结果与视频（本机）
+├── outputs/ws20/                   # 调试截图（本机）
+├── scripts/
+│   ├── _install.sh                 # 安装仿真依赖
+│   ├── _download_assets.sh         # 下载、解压资源并更新路径
+│   ├── ws20/                       # WS20 仿真调试与录制
+│   │   ├── collect_ws20.sh         # 按随机种子批量采集
+│   │   ├── requirements.txt        # WS20 环境依赖
+│   │   ├── showcase.py             # 场景外观、独立正面视频与腕部预览
+│   │   ├── preview_b0.py           # B0 预览、卡扣试验与双臂抓取入口
+│   │   ├── ws20_record.py          # 三路图像、关节状态、下一帧目标和预览视频
+│   │   └── ws20_frames.py          # 三路相机小窗、回放面板和坐标轴
+│   ├── requirements.txt            # 官方任务依赖
+│   ├── update_embodiment_config_path.py  # 更新官方机器人资源路径
+│   ├── test_render.py              # 渲染测试
+│   ├── collect_data.py             # 搜索成功种子、回放并保存示范
+│   ├── create_object_data.py       # 制作自定义物体数据
+│   ├── eval_policy.sh              # 策略评估入口
+│   └── eval_policy_xpolicylab.py   # 对接 XPolicyLab 的仿真评估
+├── collect_data.sh                 # 官方任务采集入口
+├── visualize_data.py               # WS20 与官方抓瓶 HDF5 回放
+├── LICENSE                         # MIT 许可证
+└── README.md                       # 本文档
 ```
-
-[回放工具](visualize_data.py) 同步显示左腕、头部、右腕三路图像，以及双臂关节角度和夹爪状态。空格暂停或继续，`a` 和 `d` 逐帧后退和前进，`r` 重播，`q` 或 Esc 退出。查看其他任务时使用 `--file` 指定 HDF5 文件。
-
-本机已有的 50 条抓瓶示范都包含额外的前置相机数据（`cam_third_view`）。当前采集配置已关闭该视角，修改配置不会改变历史文件。回放工具和 ACT 转换程序只使用头部与双腕三路图像。
-
-预览录像只显示头部画面。要判断两侧腕部相机有没有记录到抓取过程，请回放 HDF5 文件。
-
-## 准备仿真环境
-
-- **已有环境**。运行 `python scripts/test_render.py`，出现 `Render Well` 表示渲染测试通过。该测试不检查机器人模型和运动规划配置。
-- **首次安装**。先查看[依赖清单](scripts/requirements.txt)和[安装脚本](scripts/_install.sh)。脚本使用同级目录中的 XPolicyLab，还会修改环境里的 SAPIEN 和 MPLib 文件。建议在独立环境中执行 `bash scripts/_install.sh`。清单固定了 PyTorch 2.4.1，原抓瓶实验使用 Python 3.11 和 PyTorch 2.7.1 CUDA 12.8，已有可用环境时无需重新安装。
-- **首次下载资源**。缺少官方机器人和物体模型时，可用 `bash scripts/_download_assets.sh` 下载并解压完整资源。抓瓶任务使用 `aloha-agilex` 和 `001_bottle` 的 13、16 号模型。
-- **移动工程后**。如运动规划配置仍指向旧目录，在本目录运行 `python scripts/update_embodiment_config_path.py`。该脚本会从模板重新生成本机配置，运行前先检查是否手动修改过生成文件。
-
-## 采集双臂抓瓶示范
-
-[任务代码](envs/official/pick_dual_bottles.py) 在桌面两侧随机放置瓶子，再按预设的抓取和移动步骤控制双臂。成功判定检查两个瓶子的功能点是否都到达指定区域，并达到要求的高度。
-
-建议首次只采一条，使用新配置名隔离实验。下面的命令会在目标文件已存在时保留原文件。
-
-```bash
-cp -n env_cfg/task_config/demo_test.yml env_cfg/task_config/grasp_trial.yml
-```
-
-打开 `env_cfg/task_config/grasp_trial.yml`，将 `episode_num` 改为 `1`。希望观察仿真窗口时，将 `render_freq` 改为 `10`。保存后运行以下命令。
-
-```bash
-bash collect_data.sh pick_dual_bottles grasp_trial 0
-```
-
-三个参数依次为任务名、配置文件名（省略扩展名）和显卡编号。[采集程序](scripts/collect_data.py) 先搜索成功的随机种子并记录运动轨迹，再回放轨迹写入数据。写入阶段会关闭实时窗口，窗口关闭后可通过终端日志确认进度。
-
-```bash
-python visualize_data.py --file data/grasp_trial/pick_dual_bottles/aloha_agilex/data/episode_0000000.hdf5
-```
-
-### 选择采集配置
-
-[配置目录](env_cfg/task_config/)中的四种预设都启用头部和双腕相机，关闭额外前置相机。它们使用独立的数据目录。
-
-- `demo_one` 只采一条，适合调试。已有同名轨迹时，建议复制配置并换名。
-- `demo_test` 对应本项目的 50 条抓瓶基线。保留该名称以匹配已有数据和 ACT 任务索引。
-- `demo_clean` 是评估脚本的默认配置，使用固定背景和光照。
-- `demo_randomized` 增加背景、光照、桌高和杂物变化，需准备相应资源。
-
-[机器人资源映射](env_cfg/task_config/_embodiment_config.yml)中的 `aloha-agilex` 对应模型目录。[环境配置](env_cfg/aloha_agilex.yml)中的 `aloha_agilex` 对应[关节维度表](env_cfg/robot/_robot_info.json)和数据目录名。新增机器人时，同步核对[策略侧维度表](../XPolicyLab/utils/robot/_robot_info.json)。
-
-[相机配置](env_cfg/task_config/_camera_config.yml)保留 `D435`（320 × 240）和 `Large_D435`（640 × 480）。本地多任务评估默认使用 0 号显卡。
-
-### 抓瓶基线参数
-
-[原实验配置](env_cfg/task_config/demo_test.yml) 保留了 50 条示范的采集设置。
-
-| 参数 | 当前值 | 含义 |
-| --- | --- | --- |
-| `episode_num` | 50 | 目标成功轨迹数 |
-| `render_freq` | 0 | 关闭实时窗口 |
-| `save_freq` | 15 | 每隔 15 个仿真步保存一次观测 |
-| `collect_data` | `true` | 回放并写入示范 |
-| `collect_head_camera`、`collect_wrist_camera` | `true` | 启用头部和双腕三台模拟 D435 |
-| `collect_front_camera`、`third_view` | `false` | 关闭额外的固定前置视角 |
-
-## 文件管理与训练衔接
-
-采集结果位于 `data/<配置名>/<任务名>/<机器人名>/`。其中 `data/` 保存训练用的 HDF5 文件，`video/` 保存预览视频，`seed.txt` 记录成功种子。更改任务或相机设置后使用新配置名，避免复用旧种子和轨迹。
-
-| 内容 | 保存位置 | 管理方式 |
-| --- | --- | --- |
-| 任务、机器人控制和规划代码 | [envs/](envs/) | Git |
-| 相机、机器人及采集配置 | [env_cfg/](env_cfg/) | Git |
-| 任务描述与指令生成 | [description/](description/) | Git |
-| 采集、评估和资源工具 | [scripts/](scripts/) | Git |
-| 自研装配模型 | [assets/custom/b0/](assets/custom/b0/) 和 [dual_arm_model/](../dual_arm_model/) | Git，共用一套模型 |
-| 官方下载资源 | `assets/embodiments/`、`assets/objects/` 等 | 本机 |
-| 示范、视频及评估结果 | `data/` 下的实验目录、`eval_result/` | 本机 |
-
-数据检查通过后，按 [XPolicyLab 说明](../XPolicyLab/README.md) 准备训练。两个模块现为同级目录，部分转换和评估脚本仍使用旧路径。已有实验的转换数据和模型权重请保留，直到新目录下的流程完成验证。
 
 ## 来源与许可
 

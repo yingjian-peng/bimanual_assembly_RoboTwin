@@ -1,5 +1,6 @@
 """SAPIEN Viewer 中的 WS20 位姿检查面板。"""
 from copy import copy
+import time
 
 import numpy as np
 import sapien
@@ -9,7 +10,58 @@ from sapien.utils.viewer.plugin import Plugin
 from scipy.spatial.transform import Rotation
 
 from assets.custom.b0 import frame_groups
-from scripts.ws20.showcase import FOV, front_pose
+from envs.custom.ws20_grasp import CAMERA_FPS, CAMERA_STRIDE
+from scripts.ws20.showcase import front_pose
+
+
+class CameraViews(Plugin):
+    """直接显示三台仿真相机的 GPU 彩色图像。"""
+
+    def __init__(self, cameras):
+        self.views = []
+        self.frame_index = None
+        self.last_sample = None
+        self.next_capture = 0.0
+        self.size = None
+        for name, title in (("head_camera", "Head camera"), ("left_camera", "Left wrist"),
+                            ("right_camera", "Right wrist")):
+            picture = ui.UIPicture()
+            window = ui.UIWindow().Label(title).append(picture)
+            self.views.append((cameras[name], picture, window))
+
+    def before_render(self):
+        width, height = self.viewer.window.size
+        if self.size != (width, height):
+            self.size = (width, height)
+            gap = 12
+            # 保持 16:9，给窗口标题和边距留出空间。
+            unit = max(1, min((width // 5 - 20) // 16, ((height - 4 * gap) // 3 - 48) // 9))
+            w, h = 16 * unit + 20, 9 * unit + 48
+            for i, (_, picture, window) in enumerate(self.views):
+                window.Pos(width - w - gap, gap + i * (h + gap)).Size(w, h)
+                picture.Size(16 * unit, 9 * unit)
+        # 回放跟随轨迹时钟，暂停时复用上次图像。自由预览按墙钟限频。
+        if self.frame_index is not None:
+            sample = self.frame_index // CAMERA_STRIDE
+            if sample == self.last_sample:
+                return
+            self.last_sample = sample
+        else:
+            now = time.monotonic()
+            if now < self.next_capture:
+                return
+            self.next_capture = now + 1 / CAMERA_FPS
+        for camera, picture, _ in self.views:
+            camera.take_picture()
+            picture.Picture(camera._internal_renderer, "Color")
+
+    def get_ui_windows(self):
+        return [window for _, _, window in self.views]
+
+    def close(self):
+        for _, picture, _ in self.views:
+            picture.Clear()
+        self.views.clear()
 
 
 class WS20Frames(Plugin):
@@ -29,7 +81,8 @@ class WS20Frames(Plugin):
 
     def init(self, viewer):
         super().init(viewer)
-        self.panel = ui.UIWindow().Label("WS20 frames").Pos(12, 465).Size(310, 315 if self.grasp else 255)
+        title = "WS20 grasp" if self.grasp else "WS20 frames"
+        self.panel = ui.UIWindow().Label(title).Pos(12, 465).Size(310, 335 if self.grasp else 255)
         self.panel.append(
             ui.UIDisplayText().Bind(lambda: "Left: plug  |  Right: socket"),
             ui.UIDisplayText().Bind(lambda: "X: red   Y: green   Z: blue"),
@@ -45,12 +98,12 @@ class WS20Frames(Plugin):
         if self.grasp:
             labels = ("Home", "Approach", "Descend", "Close grippers", "Lift", "Return")
             self.panel.append(
-                ui.UIDisplayText().Bind(lambda: f"{self.stage+1}/6  {labels[self.stage]}  {self.result}"),
+                ui.UIDisplayText().Bind(lambda: f"{self.stage+1}/{len(labels)}  {labels[self.stage]}  {self.result}"),
                 ui.UIButton().Label("Replay").Callback(lambda _: setattr(self, "replay", True)),
             )
 
     def front(self):
-        self.viewer.window.set_camera_parameters(0.02, 5, FOV)
+        self.viewer.window.set_camera_parameters(0.02, 5, 0.68)
         self.viewer.set_camera_pose(front_pose())
 
     def view(self, close):

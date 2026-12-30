@@ -22,9 +22,11 @@
 | 三台 [RealSense D435](modules/d435/D435_Solid.stl) | 从 [RealSense D400 官方 CAD](https://dev.realsenseai.com/docs/stereo-depth-camera-d400/#cad-files) 中的 D435_Solid.SLDPRT 导出，三台共用一个 STL | [官方 ROS D435 宏](https://github.com/realsenseai/realsense-ros/blob/ros2-master/realsense2_description/urdf/_d435.urdf.xacro) 提供惯性参数。[D400 数据表 3-52](https://www.realsenseai.com/wp-content/uploads/2025/09/Intel-RealSense-D400-Series-Datasheet-October-2025.pdf#page=69)用于质量交叉核对。惯量异常见台账 |
 | [WS20 插头](modules/ws20_plug/)与[插座](modules/ws20_socket/) | 课题组原 WS20 插头、插座装配体拆分导出。各目录的 connector.urdf 和 holder.urdf 分别引用同名 STL，网格保留原装配坐标 | 四件独立加载，便于分别摆放和移动。公母对应关系以实物针孔为准 |
 
+当前整机使用 `base_desk_159_5.stl`。工作面高度保持 755 mm，四根立柱从底板顶面（760 mm）延伸至支撑板下表面（914.5 mm），工作面至支撑板下表面净高为 159.5 mm。原始 `base_desk.stl` 供 B0 快照使用。
+
 ## 平台的 6 个核心坐标系
 
-日常控制和视觉定位以 `platform_frame` 为统一参考。原点取两臂基座中心的中点，B0 中与 `base_desk_link` 原点重合，位于 URDF 地面系 `world` 的 (0, 0, 900) mm。+X 从左臂指向右臂，−Y 指向桌面工作区，+Z 垂直台面向上。
+日常控制和视觉定位以 `platform_frame` 为统一参考。原点取两臂基座中心的中点，与 `base_desk_link` 原点重合，当前世界坐标为 (0, 0, 989.5) mm。历史 B0 快照的原点高度为 900 mm。+X 从左臂指向右臂，−Y 指向桌面工作区，+Z 垂直台面向上。
 
 | 坐标系 | 模型或仿真中的名称 | 相对平台的位姿 |
 |---|---|---|
@@ -37,7 +39,7 @@
 
 两侧夹爪 TCP 分别与对应机械臂的 `tool0` 同向，B0 中沿各自局部 +Z 平移 167.5 mm。表中相机名称沿用 RoboTwin 的 RGB 相机命名。视觉定位以对应图像的光学坐标系为准，使用深度数据时需核对深度光心与 RGB 光心之间的变换。
 
-左右两套实物的出线接口均位于从指尖看向法兰、相机在上时的左侧。共用 URDF 中两套末端安装方向相同。原有 `left_pgi_tool_Link` 和 `right_pgi_tool_Link` 仍为指尖 TCP。`left_pgi_grip_center` 和 `right_pgi_grip_center` 沿对应 TCP 的 −Z 后退 14.7 mm，即距法兰 152.8 mm，表示对称开合时未压缩胶垫的几何中点。两个参考系均无新增质量、碰撞体或自由度。
+左右两套实物的出线接口均位于从指尖看向法兰、相机在上时的左侧。共用 URDF 中两套末端安装方向相同。原有 `left_pgi_tool_Link` 和 `right_pgi_tool_Link` 仍为指尖 TCP。两侧 TCP 只保留坐标系，URDF 不再引用标记用的 `pgi_tool_Link.stl`，避免它出现在相机图像中或产生接触。`left_pgi_grip_center` 和 `right_pgi_grip_center` 沿对应 TCP 的 −Z 后退 14.7 mm，即距法兰 152.8 mm，表示对称开合时未压缩胶垫的几何中点。两个参考系均无新增质量、碰撞体或自由度。
 
 ### 需要标定的固定关系
 
@@ -55,6 +57,27 @@ WS20 公头、母头、公座和母座的坐标系由装配任务单独管理，
 MuJoCo 和 RoboTwin 的 SAPIEN 均从 [dual_pgi.urdf](dual_pgi.urdf) 加载整机几何、安装关系、关节和惯性参数。修改整机时只维护这一份 URDF。初始关节角来自 [pregrasp.json](pregrasp.json)，RGB 光心、视场、分辨率和安装连杆来自 [d435_rgb.json](d435_rgb.json)。
 
 MuJoCo 在内存中转换为 MJCF，保留 12 个机械臂关节、4 个夹指滑动关节和两条夹指联动约束。在 MuJoCo 的 Joint 面板拖动同侧任一夹指，另一指同步移动。两指共用一个开合量，两臂合计 14 个独立运动输入。跨引擎传递关节状态时按名称映射，两个引擎的关节顺序不同。预览仅执行前向计算，未启用碰撞或执行器。RoboTwin 的胶垫、接插件、线缆和接触求解属于任务场景。
+
+## 共享材质与跨仿真器导出
+
+| 要调整的内容 | 修改位置 |
+|---|---|
+| 线性 RGB、金属度、粗糙度 | [materials.json](materials/materials.json) |
+| 网格与材质名称对应关系、UR3 黑环位置（网格局部坐标，mm） | [robot_materials.json](materials/robot_materials.json) |
+| 相机与夹爪贴图、UV 分区 | [wrist_finish.png](modules/wrist_finish.png) 和 [wrist_finish.py](wrist_finish.py) |
+| 头部 1280×720、双腕 640×360、视场角与光心 | [d435_rgb.json](d435_rgb.json) |
+
+修改后重新加载场景。[SAPIEN 适配器](materials/sapien_adapter.py) 在 RoboTwin 的 `load_b0()` 中执行。[MuJoCo 适配器](materials/mujoco_adapter.py) 通过 Pillow 生成贴图，用高光和光泽度近似金属度与粗糙度。两端共用原始模型、材质定义和分区规则。带 `atlas` 的部件优先使用贴图，配置中的 RGB 供通用版回退。UR3e 的黑环取自 DAE，左臂 UR3 的黑环按网格局部范围近似。光照与渲染器会影响最终观感。
+
+**在其他仿真器中使用**　从仓库根目录运行下列命令，导出只需 Python 和 NumPy。每次修改材质或几何后重新导出。
+
+```bash
+python -m dual_arm_model.materials.export_urdf --zip
+```
+
+解压 `dual_arm_model/outputs/dual_pgi_portable.zip`，在目标软件中打开 `portable/dual_pgi.urdf`，保留旁边的 `visual/` 和 `modules/`。支持多个 visual 及 URDF 颜色的加载器可直接显示黑环、型材槽、白色 ABS 和梯形铝板。若导入器提供材质来源选项，选择 URDF 颜色。可选的 PyBullet 检查命令为 `python dual_arm_model/preview.py --portable --check`。
+
+通用版按颜色拆分视觉网格，保留原始关节、惯量和碰撞定义。标准 URDF 颜色无法保留金属度、粗糙度和镜头细节。包内的 `materials.json` 可由目标渲染器按同名材质读取，`d435_rgb.json` 和 `pregrasp.json` 供设置传感器与初始姿态，均需目标程序主动读取。坐标系连杆没有显式惯量，PyBullet 会给出默认质量警告，动力学使用前需核查。原始 `dual_pgi.urdf` 保持建模源文件的用途，导出目录由脚本生成，勿手工维护。
 
 ## 查看平台
 

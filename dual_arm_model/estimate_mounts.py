@@ -86,7 +86,7 @@ def apply(root,name,props):
 
 def hollow_desk(mass=50.0):
     """Approximate the hollow cabinet by uniform surface mass on its STL."""
-    t=mesh('platform/base_desk')
+    t=mesh('platform/base_desk_159_5')
     areas=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)/2
     weights=mass*areas/areas.sum()
     center=np.average(t.mean(axis=1),axis=0,weights=weights)

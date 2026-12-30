@@ -1,5 +1,4 @@
 """Read the Blender COLLADA subset used by the bundled UR arm visuals."""
-import io
 import xml.etree.ElementTree as ET
 import numpy as np
 
@@ -33,22 +32,13 @@ def visual_parts(path):
                 vertices = ids[inputs["VERTEX"].get("source")]
                 positions = vectors(vertices.find("input[@semantic='POSITION']").get("source"))
                 normals = vectors(inputs["NORMAL"].get("source"))
-                stream = io.StringIO()
-                # Reindex only the vertices used by this material, keeping all corners.
-                def write(kind, label, values):
+                def subset(kind, values):
                     used, remap = np.unique(indices[:, int(inputs[kind].get("offset"))], return_inverse=True)
-                    np.savetxt(stream, values[used], fmt=label + " %.10g %.10g %.10g")
-                    return remap + 1
+                    return values[used], remap.reshape(-1, 3)
 
-                v = write("VERTEX", "v", positions @ linear.T + matrix[:3, 3])
                 normals = normals @ np.linalg.inv(linear)
                 normals /= np.linalg.norm(normals, axis=1, keepdims=True).clip(min=1e-15)
-                n = write("NORMAL", "vn", normals)
-                faces = np.column_stack((v, n)).reshape(-1, 6)
-                np.savetxt(stream, faces, fmt="f %d//%d %d//%d %d//%d")
                 effect = ids[materials[part.get("material")].find("instance_effect").get("url")]
-                # Blender stores linear diffuse colors. Map them to display RGB.
-                rgba = np.fromstring(effect.findtext(".//diffuse/color"), sep=" ")
-                rgb = rgba[:3].clip(0, 1)
-                rgba[:3] = np.where(rgb <= .0031308, 12.92*rgb, 1.055*rgb**(1/2.4)-.055)
-                yield stream.getvalue().encode(), " ".join(map(str, rgba.tolist())), len(faces)
+                rgb = np.fromstring(effect.findtext(".//diffuse/color"), sep=" ")[:3]
+                yield (subset("VERTEX", positions @ linear.T + matrix[:3, 3]),
+                       subset("NORMAL", normals), rgb)

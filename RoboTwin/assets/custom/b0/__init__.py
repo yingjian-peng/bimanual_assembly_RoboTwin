@@ -1,5 +1,6 @@
 """在空的 SAPIEN 场景中加载 B0 整机和 WS20 弹性支撑座。"""
 import json
+import sys
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -15,13 +16,13 @@ def _pose(xyz, rpy):
     return sapien.Pose(xyz, np.roll(quat, 1))
 
 
-def _mount_rgb(scene, links, urdf, rgb):
-    width, height = rgb["resolution"]
+def _mount_rgb(scene, links, urdf, rgb, wrist_resolution):
     hfov, vfov = np.deg2rad(rgb["fov_deg"])
     # SAPIEN 前、左、上分别对应 D435 外壳 CAD 的 +Z、+X、+Y。
     optical = sapien.Pose(rgb["origin_in_cad_m"], [0.5, -0.5, -0.5, -0.5])
     cameras = {}
     for name, link in rgb["mounts"].items():
+        width, height = wrist_resolution if name in ("left_camera", "right_camera") else rgb["resolution"]
         # 头部相机的外壳在 link 内还有平移和翻转。
         origin = urdf.find(f"./link[@name='{link}']/visual/origin")
         cad = _pose(*(np.fromstring(origin.attrib[k], sep=" ") for k in ("xyz", "rpy")))
@@ -76,7 +77,12 @@ def load_b0(scene, *, light_seed=None, cable_seed=None):
     material = ws20["holder_material"]
     abs_material = sapien.physx.PhysxMaterial(
         material["static_friction"], material["dynamic_friction"], material["restitution"])
+    # Support loading the standalone scene directly from the RoboTwin directory.
+    if str(root.parent) not in sys.path:
+        sys.path.append(str(root.parent))
+    from dual_arm_model.materials.sapien_adapter import apply_robot_materials
     robot = build_robot(scene, loader, urdf, offset)
+    apply_robot_materials(robot)
     # SAPIEN 按树层次交错排列左右关节。两侧手指均取 CAD 零位。
     joints = dict(initial["joints"])
     for side in ("left", "right"):
@@ -86,7 +92,8 @@ def load_b0(scene, *, light_seed=None, cable_seed=None):
     sync_fingers(scene, robot)
     links = {link.name: link for link in robot.links}
     rgb = json.loads((root / cfg["rgb_config"]).read_text(encoding="utf-8"))
-    cameras = _mount_rgb(scene, links, ElementTree.parse(urdf), rgb)
+    cameras = _mount_rgb(scene, links, ElementTree.parse(urdf), rgb,
+                         rgb.get("wrist_resolution", rgb["resolution"]))
 
     platform = platform_frame(robot)
     from .clips import Clip, WS20Parts

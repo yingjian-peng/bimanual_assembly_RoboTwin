@@ -8,6 +8,7 @@ import pybullet as p
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true", help="verify mounts without opening GUI")
+parser.add_argument("--portable", action="store_true", help="inspect the exported colour URDF")
 args = parser.parse_args()
 config = json.loads(Path(__file__).with_name("pregrasp.json").read_text(encoding="utf-8"))
 initial = config["joints"]
@@ -15,6 +16,8 @@ initial = config["joints"]
 p.connect(p.DIRECT if args.check else p.GUI)
 try:
     urdf = Path(__file__).with_name("dual_pgi.urdf")
+    if args.portable:
+        urdf = urdf.parent / "outputs/portable/dual_pgi.urdf"
     source = ET.parse(urdf)
     body = p.loadURDF(urdf.as_posix(), useFixedBase=True)
     links = {}
@@ -46,8 +49,6 @@ try:
             raise ValueError(f"{side} pregrasp mismatch")
         print(side, "mount and TCP verified", actual[0])
     if not args.check:
-        p.changeVisualShape(body, links["base_connector_link"], rgbaColor=[0.16, 0.49, 0.72, 1.0])
-        p.changeVisualShape(body, links["base_camera_link"], rgbaColor=[0.68, 0.74, 0.79, 1.0])
         origin = config["origin"]
         for i in range(3):
             color = [int(j == i) for j in range(3)]

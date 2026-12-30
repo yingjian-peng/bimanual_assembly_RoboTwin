@@ -1,14 +1,16 @@
 {
   "contact_offset_m": 0.0001,
   "grasp_preview": {
+    "arm_speed_scale": 0.75,
     "physics": {"substeps": 40, "slip_m": 0.003, "loss_frames": 3, "settle_s": 1.0},
-    "approach_m": 0.130,
+    "approach_m": 0.090,
+    "lift_end_height_m": 0.090,
     "tcp_height_m": 0.030,
     "approach_clearance_m": 0.002,
     "light_contact_m": 0.020,
     "light_deflection_m": 0.002,
     "gripper": {
-      "command": {"position": 260, "velocity": 50, "force": 50},
+      "command": {"position": 260, "velocity": 37.5, "force": 50},
       "calibrated": false,
       "stroke_m": 0.080, "zero_gap_m": 0.048,
       "finger_speed_m_s": 0.057142857, "normal_at_force_50_N": 12.0
@@ -19,9 +21,9 @@
       "stiffness_N_m": 40000,
       "static_friction": 0.70, "dynamic_friction": 0.50
     },
-    "alternatives_m_deg": [[0.030, -8], [0.030, 8], [0.032, 0], [0.034, 0]],
-    "lift_m": 0.040,
-    "tool_roll_deg": {"left": -20, "right": -20}
+    "wrist_step_deg": 5,
+    "wrist_max_offset_deg": 90,
+    "alternative_heights_m": [0.032, 0.034]
   },
   "cable": {
     "calibrated": false,

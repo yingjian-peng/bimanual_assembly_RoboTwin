@@ -3,6 +3,7 @@
     1280,
     720
   ],
+  "wrist_resolution": [640, 360],
   "fov_deg": [
     69,
     42

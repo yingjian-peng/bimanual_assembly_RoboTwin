@@ -1,0 +1,27 @@
+{
+  "meshes": {
+    "base_connector": "plate",
+    "base_desk_159_5": "desk",
+    "camera_stand": "profile",
+    "post": "profile",
+    "beam": "profile",
+    "bracket": "white_abs",
+    "D435_Solid": "camera",
+    "pgi_base_link": "gripper",
+    "pgi_up_Link": "finger",
+    "pgi_down_Link": "finger",
+    "pgi_tool_Link": "tool",
+    "d435_bracket_inward": "wrist_mount"
+  },
+  "profile_slot": "slot",
+  "desk_posts": "profile",
+  "arm": {"blue": "arm_cap", "dark": "rubber", "light": "arm_tube", "grey": "arm_joint", "ring": "rubber"},
+  "ur3_ring_regions_mm": {
+    "shoulder": [{"z_max": -56}],
+    "upperarm": [{"y_max": -56}, {"z_min": 54, "z_max": 63}, {"z_min": 190, "z_max": 198}, {"z_min": 205, "y_max": -42}],
+    "forearm": [{"z_min": 45.5, "z_max": 52.5}, {"z_min": 171.5, "z_max": 178}],
+    "wrist1": [{"y_max": 48}],
+    "wrist2": [{"z_max": 48}],
+    "wrist3": [{"y_max": 48.5}]
+  }
+}

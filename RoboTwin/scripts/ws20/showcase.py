@@ -10,7 +10,7 @@ from scipy.ndimage import zoom
 from scipy.spatial.transform import Rotation
 
 from assets.custom.b0 import sync_fingers
-from dual_arm_model.wrist_finish import ATLAS, FINISH, texture_uv
+from dual_arm_model.materials import finish as material_finish
 
 SIZE = (1920, 1080)
 FOV = 0.52
@@ -36,10 +36,8 @@ def _cloth():
 
 
 def style_preview(scene):
-    # Base colour in linear RGB, metallic fraction, perceptual roughness.
-    atlas = sapien.render.RenderTexture2D(str(ATLAS), mipmap_levels=5)
-    alloy = ([.67, .66, .63], .42, .37)
-    rubber = ([.033, .036, .043], 0, .64)
+    """Scene-only styling. Robot materials are applied by load_b0."""
+    rubber = material_finish("rubber")
     plastic = ([.82, .81, .77], 0, .58)
     for e in scene.entities:
         body = e.find_component_by_type(sapien.render.RenderBodyComponent)
@@ -49,44 +47,16 @@ def style_preview(scene):
         for shape in body.render_shapes:
             for part in shape.parts:
                 m = part.material
-                key = Path(getattr(shape, "filename", "") or "").stem
-                if key in FINISH:
-                    # STL import normally keeps three vertices per triangle. Never
-                    # reorder the render mesh or modify the collision mesh.
-                    faces = part.triangles
-                    uv = texture_uv(key, part.vertices[faces])
-                    coords = np.empty((len(part.vertices), 2), dtype=np.float32)
-                    coords[faces] = uv
-                    part.set_vertex_uv(coords)
-                    m.base_color_texture = atlas
-                    metal, rough, _, _ = FINISH[key]
-                    finish = ([1, 1, 1], metal, rough)
-                elif name.startswith("ur3"):
-                    r, g, b = m.base_color[:3]
-                    if b > r + .05:
-                        finish = ([.33, .65, .91], .05, .30)
-                    elif r < .08:
-                        finish = rubber
-                    elif r > .31:
-                        finish = alloy
-                    else:
-                        finish = ([.52, .50, .47], .16, .42)
-                elif name == "wall":
+                if name == "wall":
                     finish = ([1, 1, 1], 0, 1)
                     m.base_color_texture = _cloth()
                     m.specular = 0
-                elif name.startswith("base_"):
-                    finish = alloy
-                elif "_holder" in name or "bracket" in name:
+                elif "_holder" in name:
                     finish = plastic
                 elif "_cable_" in name or name.endswith("_pad"):
                     finish = rubber
                 elif name.endswith("_connector"):
                     finish = ([.89, .87, .81], .60, .26)
-                elif "_pgi_base" in name:
-                    finish = ([.46, .51, .54], .40, .32)
-                elif "_pgi_" in name or "d435" in name:
-                    finish = ([.046, .054, .065], .14, .39)
                 else:
                     continue
                 color, m.metallic, m.roughness = finish

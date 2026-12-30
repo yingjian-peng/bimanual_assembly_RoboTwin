@@ -1,0 +1,16 @@
+{
+  "desk":        {"rgb": [0.67, 0.66, 0.63], "metallic": 0.42, "roughness": 0.37},
+  "profile":     {"rgb": [0.72, 0.75, 0.78], "metallic": 0.68, "roughness": 0.32},
+  "slot":        {"rgb": [0.23, 0.26, 0.29], "metallic": 0.55, "roughness": 0.48},
+  "white_abs":   {"rgb": [0.94, 0.93, 0.90], "metallic": 0.00, "roughness": 0.64},
+  "plate":       {"rgb": [0.67, 0.69, 0.72], "metallic": 0.62, "roughness": 0.39},
+  "arm_tube":    {"rgb": [0.67, 0.66, 0.63], "metallic": 0.42, "roughness": 0.37},
+  "arm_joint":   {"rgb": [0.52, 0.50, 0.47], "metallic": 0.16, "roughness": 0.42},
+  "arm_cap":     {"rgb": [0.33, 0.65, 0.91], "metallic": 0.05, "roughness": 0.30},
+  "rubber":      {"rgb": [0.033, 0.036, 0.043], "metallic": 0.00, "roughness": 0.64},
+  "camera":      {"rgb": [0.76, 0.79, 0.81], "metallic": 0.18, "roughness": 0.29, "atlas": true},
+  "gripper":     {"rgb": [0.15, 0.26, 0.37], "metallic": 0.49, "roughness": 0.36, "atlas": true},
+  "finger":      {"rgb": [0.02, 0.03, 0.04], "metallic": 0.27, "roughness": 0.42, "atlas": true},
+  "wrist_mount": {"rgb": [0.84, 0.84, 0.82], "metallic": 0.00, "roughness": 0.81, "atlas": true},
+  "tool":        {"rgb": [0.046, 0.054, 0.065], "metallic": 0.14, "roughness": 0.39}
+}

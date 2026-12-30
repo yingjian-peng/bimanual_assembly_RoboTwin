@@ -9,7 +9,7 @@ import sapien
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[i]) for i in (2, 3)]
 from assets.custom.b0 import frame_groups, sync_fingers
-from envs.custom.ws20_grasp import FPS, STAGES, ws20_grasp
+from envs.custom.ws20_grasp import FPS, STAGES, NoGraspTrajectory, ws20_grasp
 from scripts.ws20.showcase import style_preview, export_video
 
 
@@ -90,8 +90,7 @@ def main():
             center = np.linalg.inv(tool0.to_transformation_matrix()) @ grip.to_transformation_matrix()
             np.testing.assert_allclose(center[:3, 3], [0, 0, .1528], atol=1e-6)
             np.testing.assert_allclose(center[:3, :3], np.eye(3), atol=1e-6)
-            np.testing.assert_allclose(relative, expected, atol=1e-6,
-                                       err_msg=f"{side} 夹爪 TCP 与 B0 tool0 定义不符")
+            np.testing.assert_allclose(relative, expected, atol=1e-6, err_msg=f"{side} 夹爪 TCP 与 B0 tool0 定义不符")
             print(f"{side} tool0 → TCP 同向，局部偏移 (mm)", (relative[:3, 3] * 1000).round(3))
         to_platform = np.linalg.inv(platform)
         for frames in groups.values():
@@ -106,7 +105,11 @@ def main():
         print(f"{name} {camera.width}×{camera.height} 光心位置 (m) {camera.global_pose.p.round(5)}")
     if args.grasp:
         print("正在计算双臂轨迹并逐帧检查干涉…")
-        moving, frames = task.play_once()
+        try:
+            moving, frames = task.play_once()
+        except NoGraspTrajectory as exc:
+            print(f"本次失败，不重抓、不采集：{exc}")
+            raise SystemExit(1) from None
         if not task.check_success() and (args.check or args.showcase):
             raise SystemExit(1)
         if args.showcase:
@@ -124,15 +127,15 @@ def main():
         return
     from sapien.utils import Viewer
     from sapien.utils.viewer.control_window import ControlWindow
-    from scripts.ws20.ws20_frames import WS20Frames
+    from scripts.ws20.ws20_frames import CameraViews, WS20Frames
     control = ControlWindow()
     control.move_speed = 0.01
     control.scroll_speed = 0.04
     panel = WS20Frames(parts, robot, grasp=args.grasp)
-    viewer = Viewer(resolutions=(1920, 1080), plugins=[control, panel])
+    camera_views = CameraViews(cameras)
+    viewer = Viewer(resolutions=(1920, 1080), plugins=[control, panel, camera_views])
     viewer.set_scene(scene)
-    if args.grasp:
-        control.show_camera_linesets = False
+    control.show_camera_linesets = False
 
     def render():
         if viewer.closed:
@@ -151,9 +154,10 @@ def main():
             start = time.monotonic()
             if panel.replay:
                 index, panel.replay = 0, False
+            camera_views.frame_index = index
             stage, q, poses = frames[index]
             if stage != previous:
-                print(f"{stage+1}/6  {STAGES[stage]}")
+                print(f"{stage+1}/{len(STAGES)}  {STAGES[stage]}")
                 previous = stage
             panel.stage = stage
             panel.result = ("PASS" if task.check_success() else "FAIL") if index == len(frames)-1 else ""

@@ -1,0 +1,18 @@
+# Python 3.10. Install a compatible CUDA torch / torchvision pair separately.
+sapien==3.0.0b1
+mplib==0.2.1
+numpy==1.26.4
+scipy==1.15.3
+trimesh==4.4.3
+opencv-python==4.10.0.84
+transforms3d==0.4.2
+shapely==2.1.2
+rtree==1.4.1
+pycollada==0.9.3
+h5py>=3.8
+pillow
+PyYAML
+einops
+ipython
+matplotlib
+tqdm

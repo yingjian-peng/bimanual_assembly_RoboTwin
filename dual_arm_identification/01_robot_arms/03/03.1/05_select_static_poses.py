@@ -14,7 +14,7 @@ mj = plan["mj"]
 
 
 def calibrated_scene(scene, files):
-    """只校准本次静态分析场景，保留桌脚和桌面的世界高度。"""
+    """共享 URDF 已包含实测净高。只拆分凸包，避免重复抬高双臂。"""
     plan["split_stand"](scene, files)
     desk = scene.find(".//body[@name='base_desk_link']")
     geom = desk.find("geom")
@@ -23,14 +23,11 @@ def calibrated_scene(scene, files):
     faces = np.frombuffer(files[mesh.get("file")], dtype="3f4,(3,3)f4,u2", offset=84).copy()
     vertices = faces["f1"]
     z = vertices[:, :, 2]
-    posts = z.max(axis=1) > -0.13999
-    # 原桌面 -145 mm，安装板下表面 -75 mm，立柱上端原来伸进安装座。
-    shift = 0.1595 - (0.145 - 0.075)
-    assert np.all(np.isclose(z[posts], -0.140) | np.isclose(z[posts], 0, atol=1e-7))
-    pos = np.fromstring(desk.get("pos"), sep=" ")
-    pos[2] += shift
-    desk.set("pos", " ".join(map(str, pos)))
-    z[:] = np.where(z > -0.001, -0.075, z - shift)
+    world_z = float(desk.get("pos").split()[2]) + z
+    # 下方固定底板上表面 760 mm，四根立柱顶端 914.5 mm。
+    posts = world_z.max(axis=1) > .76001
+    np.testing.assert_allclose([world_z.min(), world_z.max()], [0, .9145], atol=1e-6)
+    assert np.all(np.isclose(world_z[posts], .760) | np.isclose(world_z[posts], .9145))
     masks = [~posts]
     for x, y in [(-1, -1), (-1, 1), (1, -1), (1, 1)]:
         masks.append(posts & (vertices[:, :, 0]*x > 0).all(1) & (vertices[:, :, 1]*y > 0).all(1))

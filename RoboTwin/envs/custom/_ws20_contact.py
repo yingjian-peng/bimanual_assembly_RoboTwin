@@ -22,6 +22,15 @@ def _mesh(entity):
     return fcl.CollisionObject(model), visual.local_pose
 
 
+class WristConflict(ValueError):
+    """同一只手臂的自碰撞可排除该腕角，线缆推挤只用于调整搜索顺序。"""
+
+    def __init__(self, message, side, *, rigid=False):
+        super().__init__(message)
+        self.side = side
+        self.rigid = rigid
+
+
 class MeshCheck:
     """对回放采样点执行原始视觉三角网格相交查询，跳过装配相邻件。"""
 
@@ -36,6 +45,7 @@ class MeshCheck:
         self.entities.update(self.pads.entities)
         self.cable_map = {e.name: (c, i) for c in parts.cables.values() for i, e in enumerate(c.segments)}
         self.surfaces = {}
+        self.last_obstacle_poses = {}
         self.soft = []
         self.contact_frames = 0
         self.table_frames = 0
@@ -64,6 +74,8 @@ class MeshCheck:
                 return name, 0
             return "fixed", 0
 
+        self.arm_side = {name: group(name)[0] for name in self.entities
+                         if group(name)[0] in ("left", "right")}
         self.seated = []
         self.pairs = []
         for a, b in combinations(self.entities, 2):
@@ -89,6 +101,20 @@ class MeshCheck:
             else:
                 self.pairs.append((a, b))
 
+        # 第 5 步慢速抬升完成后，所有非相邻线缆接触统一进入形变求解。
+        # 前五步保留原来的接触分类，刚性零件之间始终执行干涉检查。
+        self.return_soft = self.soft.copy()
+        self.return_rigid = []
+        for a, b in self.pairs:
+            if a not in self.cable_map and b not in self.cable_map:
+                self.return_rigid.append((a, b))
+                continue
+            # 两段线缆相交时优先调整离固定端更远的单元。
+            if a not in self.cable_map or (b in self.cable_map and self.cable_map[b][1] > self.cable_map[a][1]):
+                a, b = b, a
+            self.return_soft.append((a, b))
+        self.return_obstacles = {b for _, b in self.return_soft}
+
     def update(self):
         for name, (obj, local) in self.mesh.items():
             p = self.entities[name].get_pose() * local
@@ -97,7 +123,7 @@ class MeshCheck:
     def hit(self, a, b):
         return fcl.collide(self.mesh[a][0], self.mesh[b][0]).is_collision()
 
-    def _contact_plane(self, obstacle, cable, index):
+    def _contact_plane(self, obstacle, cable, index, previous=None):
         # 在命中的单元轴线上取样，查询夹具真实三角面上的最近点。
         entity = self.entities[obstacle]
         if obstacle not in self.surfaces:
@@ -107,10 +133,19 @@ class MeshCheck:
                 for p in shape.parts])
         pose = (entity.get_pose()*self.mesh[obstacle][1]).to_transformation_matrix()
         R, origin = pose[:3,:3], pose[:3,3]
-        start = cable.nodes[index-1] if index else cable.base
-        samples = np.linspace(start, cable.nodes[index], 17)
+        # 在上一帧无穿透的障碍物局部坐标中找接触面，
+        # 再将该面带到当前位姿，避免自由预测越过棱边后选中相反的法向。
+        if previous is None:
+            nodes, base = cable.nodes, cable.base
+            reference = pose
+        else:
+            nodes, _, tangents, _ = previous
+            base = nodes[0] - cable.lengths[0] * tangents[0]
+            reference = self.last_obstacle_poses[obstacle]
+        start = nodes[index-1] if index else base
+        samples = np.linspace(start, nodes[index], 17)
         mesh = self.surfaces[obstacle]
-        local = (samples-origin) @ R
+        local = (samples - reference[:3, 3]) @ reference[:3, :3]
         points, distances, faces = trimesh.proximity.closest_point(mesh, local)
         k = distances.argmin()
         normal = mesh.face_normals[faces[k]]
@@ -119,40 +154,57 @@ class MeshCheck:
             normal = delta / distances[k]
         return index, k/16, R @ normal, origin + R @ points[k]
 
+    def _cable_conflict(self, cable, hits, reason):
+        contacts = [(a, b) for a, b in hits if self.cable_map[a][0] is cable]
+        sides = {self.arm_side.get(b) for _, b in contacts}
+        if len(sides) == 1 and None not in sides:
+            return WristConflict(f"{reason} {contacts}", sides.pop())
+        return ValueError(f"{reason} {contacts}")
+
     def verify(self, stage, cfg, previous):
         self.update()
         planes = {}
         touched = set()
         table_contact = False
         free = {}
-        for _ in range(8):
-            hits = [(a,b) for a,b in self.soft if self.hit(a,b)]
+        returning = stage == 5  # 阶段编号从 0 开始
+        soft = self.return_soft if returning else self.soft
+        rigid = self.return_rigid if returning else self.pairs
+        max_corrections = 8
+        for iteration in range(max_corrections + 1):
+            hits = [(a, b) for a, b in soft if self.hit(a, b)]
             if not hits:
                 break
-            changed = set()
+            if iteration == max_corrections:
+                raise ValueError(f"{self.stages[stage]} 线缆接触修正 {max_corrections} 次后仍有穿透 {hits}")
+            changed = {}  # 按网格命中顺序处理，避免两侧同时推挤时随机选择先报错的一侧。
             for a,b in hits:
                 cable, i = self.cable_map[a]
                 touched.add((cable,i))
                 free.setdefault(cable, cable.nodes)
                 fixture = b.startswith("base_") or "_holder" in b
                 table_contact |= b == "base_desk_link" and i > cable.sleeve_end
-                if stage == 0 or (stage >= 4 and "_pgi_" not in b and not fixture):
+                if stage == 0 or (stage == 4 and "_pgi_" not in b and not fixture):
                     raise ValueError(f"{self.stages[stage]} 线缆与 {b} 干涉")
                 if not fixture and stage < 4 and sum(c.lengths[j] for c,j in touched if c is cable) > cfg["light_contact_m"]+1e-8:
-                    raise ValueError(f"{self.stages[stage]} 接触范围过大 {hits}")
-                planes.setdefault(cable, []).append(self._contact_plane(b,cable,i))
-                changed.add(cable)
+                    raise self._cable_conflict(cable, hits, f"{self.stages[stage]} 接触范围过大")
+                # 后续修正使用当前网格重新定位，直至 FCL 检查无相交。
+                use_last = returning and iteration == 0 and b in self.last_obstacle_poses
+                old = previous[cable] if use_last else None
+                planes.setdefault(cable, []).append(self._contact_plane(b, cable, i, old))
+                changed[cable] = None
             for c in changed:
                 c.nodes, c.velocity, c.tangents, c.bends = previous[c]
                 try:
                     c.update(self.dt, planes[c])
                 except ValueError as exc:
-                    raise ValueError(f"{hits} 接触求解失败 {exc}") from exc
-                if stage < 4 and np.max(np.linalg.norm(c.nodes-free[c], axis=1)) > cfg["light_deflection_m"]:
-                    raise ValueError(f"{self.stages[stage]} 线缆受到过大推挤 {hits} {np.max(np.linalg.norm(c.nodes-free[c],axis=1))}")
+                    raise ValueError(f"{self.stages[stage]} {hits} 接触求解失败 {exc}") from exc
+                if stage < 4:
+                    displacement = np.max(np.linalg.norm(c.nodes - free[c], axis=1))
+                    if displacement > cfg["light_deflection_m"]:
+                        msg = f"{self.stages[stage]} 线缆推挤 {displacement*1000:.2f} mm 超限"
+                        raise self._cable_conflict(c, hits, msg)
             self.update()
-        else:
-            raise ValueError(f"线缆接触迭代后仍有穿透 {hits}")
         if stage == 5 and (any(np.any(c.nodes[c.sleeve_end+1:, 2] <= c.floor[c.sleeve_end+1:]+1e-6)
                                for c in previous) or table_contact):
             self.table_frames += 1
@@ -166,10 +218,19 @@ class MeshCheck:
                 raise ValueError(f"闭合前胶垫与金属头相交: {a}")
             if stage in (1,2) and fcl.distance(self.mesh[a][0], self.mesh[b][0]).min_distance < cfg["approach_clearance_m"]:
                 raise ValueError(f"接近时胶垫间隙不足: {a}")
-        for a, b in self.pairs:
+        for a, b in rigid:
             if self.hit(a, b):
-                raise ValueError(f"{self.stages[stage]} 干涉: {a} / {b}")
+                msg = f"{self.stages[stage]} 干涉: {a} / {b}"
+                side = self.arm_side.get(a)
+                if side and side == self.arm_side.get(b):
+                    raise WristConflict(msg, side, rigid=True)
+                raise ValueError(msg)
         if stage == 5:
             for a, b in self.seated:
                 if self.hit(a, b):
                     raise ValueError(f"回程工件与支撑座干涉: {a} / {b}")
+        if stage in (4, 5):
+            self.last_obstacle_poses = {
+                name: (self.entities[name].get_pose() * self.mesh[name][1]).to_transformation_matrix()
+                for name in self.return_obstacles
+            }

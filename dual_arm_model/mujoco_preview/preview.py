@@ -6,13 +6,15 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 import mujoco
 import numpy as np
-from dae_visual import visual_parts
 
 ROOT = Path(__file__).resolve().parents[1]
 
 if str(ROOT.parent) not in sys.path:
     sys.path.insert(0, str(ROOT.parent))
-from dual_arm_model.wrist_finish import ATLAS, FINISH, obj_bytes
+from dual_arm_model.wrist_finish import obj_bytes
+from dual_arm_model.materials import MESHES, MATERIALS
+from dual_arm_model.materials.dae_visual import visual_parts
+from dual_arm_model.materials.mujoco_adapter import arm_obj, material, finish_supports
 
 MODULES = ROOT / "modules"
 D435 = MODULES / "d435" / "D435_Solid.stl"
@@ -167,8 +169,9 @@ def build(name, *, decorate=None, zero=False, bare=False):
 
     def add(parent, path, rgba=None, **pose):
         if path.suffix == ".dae":
-            for i, (content, color, count) in enumerate(visual_parts(path)):
+            for i, part in enumerate(visual_parts(path)):
                 filename = f"{path.parent.parent.name}_{path.stem}_{i}.obj"
+                content, mat, count = arm_obj(path, part, filename[:-4], asset, files)
                 files[filename] = content
                 expected[filename] = count
                 mesh = ET.SubElement(asset, "mesh", name=filename, file=filename)
@@ -176,32 +179,25 @@ def build(name, *, decorate=None, zero=False, bare=False):
                 if hasattr(mujoco, "mjtMeshInertia"):
                     mesh.set("inertia", "shell")
                 ET.SubElement(parent, "geom", type="mesh", mesh=filename, contype="0",
-                              conaffinity="0", rgba=color, **pose)
+                              conaffinity="0", material=mat, **pose)
             if not any(key.startswith(path.parent.parent.name + "_" + path.stem + "_") for key in expected):
                 raise ValueError(f"No visual surfaces: {path}")
             return
-        if path.stem in FINISH:
-            key = path.stem
-            if path not in stls:
-                if "wrist_finish.png" not in files:
-                    files["wrist_finish.png"] = ATLAS.read_bytes()
-                    ET.SubElement(asset, "texture", type="2d", name="wrist", file="wrist_finish.png")
-                stls[path] = key
-                files[key+".obj"] = obj_bytes(key, path.read_bytes())
-                ET.SubElement(asset, "mesh", name=key, file=key+".obj")
-                _, _, spec, shine = FINISH[key]
-                ET.SubElement(asset, "material", name=key, texture="wrist",
-                              specular=str(spec), shininess=str(shine))
-            ET.SubElement(parent, "geom", type="mesh", mesh=key, material=key,
-                          contype="0", conaffinity="0", **pose)
-            return
+        name = MESHES.get(path.stem)
         if path not in stls:
-            key = f"part_{len(files)}"
+            key = f"part_{len(stls)}"
             stls[path] = key
-            files[key + ".stl"] = path.read_bytes()
-            ET.SubElement(asset, "mesh", name=key, file=key + ".stl")
+            raw = path.read_bytes()
+            textured = name and MATERIALS[name].get("atlas")
+            filename = key + (".obj" if textured else ".stl")
+            files[filename] = obj_bytes(path.stem, raw) if textured else raw
+            ET.SubElement(asset, "mesh", name=key, file=filename)
+        if name:
+            pose["material"] = material(asset, files, name)
+        else:
+            pose["rgba"] = rgba or COLORS[(len(files)-1) % 3]
         ET.SubElement(parent, "geom", type="mesh", mesh=stls[path], contype="0",
-                      conaffinity="0", rgba=rgba or COLORS[(len(files)-1) % 3], **pose)
+                      conaffinity="0", **pose)
 
     folder = MODULES / name
     if name == "d435":
@@ -242,8 +238,9 @@ def build(name, *, decorate=None, zero=False, bare=False):
                 if name == "dual" and link in cameras:
                     cad = ET.SubElement(body, "body", **transform(visual))
                     width, height = 2 * np.tan(np.deg2rad(rgb["fov_deg"]) / 2)
+                    resolution = rgb["resolution"] if cameras[link] == "head_rgb" else rgb.get("wrist_resolution", rgb["resolution"])
                     ET.SubElement(cad, "camera", name=cameras[link], quat="0 0 1 0",
-                                  pos=numbers(rgb["origin_in_cad_m"]), resolution=numbers(rgb["resolution"]),
+                                  pos=numbers(rgb["origin_in_cad_m"]), resolution=numbers(resolution),
                                   sensorsize=f"{width} {height}", focal="1 1")
             for child_joint in source.findall("joint"):
                 if child_joint.find("parent").get("link") != link:
@@ -266,6 +263,7 @@ def build(name, *, decorate=None, zero=False, bare=False):
         visit(world, start)
     if decorate is not None:
         decorate(scene, files)
+    finish_supports(scene, files, stls)
     model = mujoco.MjModel.from_xml_string(ET.tostring(scene, encoding="unicode"), assets=files)
     for key, count in expected.items():
         if model.mesh_facenum[model.mesh(key).id] != count:

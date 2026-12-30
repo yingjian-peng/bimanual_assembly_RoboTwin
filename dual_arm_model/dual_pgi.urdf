@@ -2,11 +2,11 @@
 <robot name="ur3_ur3e_dual_pgi">
     <link name="world"/>
     <joint name="world-dizuo_fixed_joint" type="fixed">
-        <origin rpy="0 0 0" xyz="0 0 0.90"/>
+        <origin rpy="0 0 0" xyz="0 0 0.9895"/>
         <parent link="world"/>
         <child link="base_desk_link"/>
     </joint>
-    <!-- B0 platform: base midpoint, +X toward UR3e, +Z up. -->
+    <!-- Platform: base midpoint, +X toward UR3e, +Z up. -->
     <link name="platform_frame"/>
     <joint name="desk_to_platform_frame" type="fixed">
         <parent link="base_desk_link"/>
@@ -15,14 +15,14 @@
     </joint>
     <link name="base_desk_link">
         <inertial>
-            <origin xyz="0.007701672465 -0.3649298461 -0.4110529676" rpy="0 0 0"/>
+            <origin xyz="0.007680992996 -0.363949928 -0.4994231698" rpy="0 0 0"/>
             <mass value="50"/>
-            <inertia ixx="8.814676857" ixy="0.003833636141" ixz="0.03877024064" iyy="6.106488589" iyz="-0.1775342916" izz="8.14378595"/>
+            <inertia ixx="8.832861622" ixy="0.00419968001" ixz="0.03910001522" iyy="6.114090148" iyz="-0.1976170016" izz="8.140359876"/>
         </inertial>
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <mesh filename="modules/platform/base_desk.stl"/>
+                <mesh filename="modules/platform/base_desk_159_5.stl"/>
             </geometry>
             <material name="">
                 <color rgba="0.79216 0.81961 0.93333 1"/>
@@ -31,7 +31,7 @@
         <collision>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <mesh filename="modules/platform/base_desk.stl"/>
+                <mesh filename="modules/platform/base_desk_159_5.stl"/>
             </geometry>
         </collision>
     </link>
@@ -743,21 +743,7 @@
             <mass value="0"/>
             <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
         </inertial>
-        <visual>
-            <origin rpy="0 0 0" xyz="0 0 0"/>
-            <geometry>
-                <mesh filename="modules/pgi/pgi_tool_Link.stl"/>
-            </geometry>
-            <material name="">
-                <color rgba="1 1 1 1"/>
-            </material>
-        </visual>
-        <collision>
-            <origin rpy="0 0 0" xyz="0 0 0"/>
-            <geometry>
-                <mesh filename="modules/pgi/pgi_tool_Link.stl"/>
-            </geometry>
-        </collision>
+        <!-- Reference frame only: no physical marker at the TCP. -->
     </link>
     <!-- PGI TCP: aligned with tool0, offset along its local +Z (metres). -->
     <joint name="right_pgi_tool_joint" type="fixed">
@@ -861,21 +847,7 @@
             <mass value="0"/>
             <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
         </inertial>
-        <visual>
-            <origin rpy="0 0 0" xyz="0 0 0"/>
-            <geometry>
-                <mesh filename="modules/pgi/pgi_tool_Link.stl"/>
-            </geometry>
-            <material name="">
-                <color rgba="1 1 1 1"/>
-            </material>
-        </visual>
-        <collision>
-            <origin rpy="0 0 0" xyz="0 0 0"/>
-            <geometry>
-                <mesh filename="modules/pgi/pgi_tool_Link.stl"/>
-            </geometry>
-        </collision>
+        <!-- Reference frame only: no physical marker at the TCP. -->
     </link>
     <!-- PGI TCP: aligned with tool0, offset along its local +Z (metres). -->
     <joint name="left_pgi_tool_joint" type="fixed">

@@ -3,14 +3,6 @@ from pathlib import Path
 import numpy as np
 
 ATLAS = Path(__file__).with_name("modules") / "wrist_finish.png"
-# Metallic, roughness, MuJoCo specular, shininess.
-FINISH = {
-    "D435_Solid": (.18, .29, .53, .68),
-    "pgi_base_link": (.49, .36, .42, .49),
-    "pgi_up_Link": (.27, .42, .28, .43),
-    "pgi_down_Link": (.27, .42, .28, .43),
-    "d435_bracket_inward": (0, .81, .09, .23),
-}
 
 
 def texture_uv(key, triangles):
@@ -48,11 +40,13 @@ def texture_uv(key, triangles):
     return uv / [1536, 2048]
 
 
-def obj_bytes(key, stl):
+def obj_bytes(key, stl, uv=None):
     """Keep original faces, including UV seams at the borders of material regions."""
     records = np.frombuffer(stl, dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")], offset=84)
     triangles = records["v"]
-    uv = texture_uv(key, triangles).reshape(-1, 2)
+    if uv is None:
+        uv = texture_uv(key, triangles)
+    uv = uv.reshape(-1, 2)
     lines = ["v %.9g %.9g %.9g" % tuple(p) for p in triangles.reshape(-1, 3)]
     lines.extend("vt %.8g %.8g" % (u, 1-v) for u, v in uv)
     lines.extend(f"f {i}/{i} {i+1}/{i+1} {i+2}/{i+2}" for i in range(1, len(uv), 3))
