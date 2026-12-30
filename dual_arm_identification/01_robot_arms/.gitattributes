@@ -1,0 +1,4 @@
+# Preserve raw acquisitions byte-for-byte, including Windows line endings.
+02/data/**/*.csv -text diff whitespace=cr-at-eol
+02/data/**/*.json -text diff whitespace=cr-at-eol
+03/03.1/data/05_static/*.csv -text diff whitespace=cr-at-eol

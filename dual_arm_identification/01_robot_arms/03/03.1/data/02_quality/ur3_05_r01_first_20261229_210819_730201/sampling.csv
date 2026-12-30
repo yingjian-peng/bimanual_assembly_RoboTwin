@@ -1,0 +1,2 @@
+frames,duration_s,mean_hz,max_gap_ms,repeated,backwards,estimated_missing,missing_pct,host_nonincreasing,host_max_gap_ms,max_q_span_rad,max_abs_qd_rad_s,static_ok
+626,5.0,125.0,8.00000000072032,0,0,0,0.0,0,9.249900000000366,0.00014418363571166992,0.0,True

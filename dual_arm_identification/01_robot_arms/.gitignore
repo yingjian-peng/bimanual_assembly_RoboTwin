@@ -1,6 +1,14 @@
-/02/data/
+# 标定与姿态记录，保留 CSV 和 JSON。
+/02/data/*
+!/02/data/04_calibration/
+!/02/data/04_poses/
+!/02/data/05_03_live/
+/02/data/*/*
+!/02/data/04_calibration/*.json
+!/02/data/04_poses/*.csv
+!/02/data/05_03_live/*.csv
 /03/03.*/data/
-# 左臂静态辨识只维护离线报告与复算输入，原始采集和临时文件仍留在本机。
+# 左臂静态辨识维护原始记录、逐次质检与离线报告。拒收记录和临时文件不入库。
 !/03/03.1/data/
 !/03/03.2/data/
 /03/03.[12]/data/*
@@ -13,4 +21,13 @@
 /03/03.[12]/data/*/*
 !/03/03.[12]/data/*/*.csv
 !/03/03.1/data/04_current*/comparison.png
+!/03/03.1/data/05_static/
+/03/03.1/data/05_static/*
+!/03/03.1/data/05_static/ur3_*.csv
+!/03/03.1/data/02_quality/
+!/03/03.1/data/02_quality/ur3_*/
+/03/03.1/data/02_quality/ur3_*/*
+!/03/03.1/data/02_quality/ur3_*/sampling.csv
+!/03/03.1/data/02_quality/ur3_*/joints.csv
+!/03/03.1/data/02_quality/ur3_*/currents.png
 /04/data/
