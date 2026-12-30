@@ -1,3 +1,16 @@
 /02/data/
 /03/03.*/data/
+# 左臂静态辨识只维护离线报告与复算输入，原始采集和临时文件仍留在本机。
+!/03/03.1/data/
+!/03/03.2/data/
+/03/03.[12]/data/*
+!/03/03.1/data/04_current/
+!/03/03.1/data/04_current_01_03/
+!/03/03.1/data/05_pose_plan/
+!/03/03.2/data/03_gravity_current/
+!/03/03.2/data/04_gravity_rank/
+!/03/03.2/data/05_shared_current/
+/03/03.[12]/data/*/*
+!/03/03.[12]/data/*/*.csv
+!/03/03.1/data/04_current*/comparison.png
 /04/data/

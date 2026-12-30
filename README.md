@@ -24,6 +24,7 @@
 | 目录 | 职责 |
 | --- | --- |
 | [dual_arm_model](dual_arm_model/) | UR3 与 UR3e 双臂平台第一版模型、MuJoCo 静态预览及实测校准方法，独立于 RoboTwin 抓瓶任务 |
+| [dual_arm_identification](dual_arm_identification/01_robot_arms/README.md) | 双臂参数辨识与实验记录，参见[左臂 UR3 进度与续做步骤](dual_arm_identification/01_robot_arms/03/README.md) |
 | [RoboTwin](RoboTwin/) | 仿真环境、任务、专家数据采集与可视化 |
 | [XPolicyLab](XPolicyLab/) | 数据转换、策略训练与推理，保留 ACT、DP、SmolVLA、TinyVLA、Pi_05 和 demo_policy |
 
