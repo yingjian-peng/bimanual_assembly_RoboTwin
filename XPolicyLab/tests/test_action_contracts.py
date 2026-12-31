@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from XPolicyLab.policy.demo_policy import deploy
+from XPolicyLab.templates.demo_policy import deploy
 from XPolicyLab.utils import action_chunks, process_data
 from XPolicyLab.utils.debug_env_client import TestEnv, validate_robot_state_dict
 

@@ -1,5 +1,7 @@
 # DP
 
+[WS20 复现记录与脚本执行顺序](README_WS20.md)
+
 **Contributor:** RoboDojo Team | **Paper:** Diffusion Policy: Visuomotor Policy Learning via Action Diffusion | **arXiv:** https://arxiv.org/abs/2303.04137 | **Original code:** https://github.com/real-stanford/diffusion_policy
 
 `DP` adapts Diffusion Policy (visuomotor policy learning via action diffusion) to XPolicyLab/RoboDojo. Integration scripts live at this directory level; the vendored upstream implementation lives in `diffusion_policy/`.

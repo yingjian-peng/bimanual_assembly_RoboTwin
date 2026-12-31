@@ -52,6 +52,9 @@ class LlavaPythiaForCausalLM(GPTNeoXPreTrainedModel, LlavaMetaForCausalLM):
 
         elif config.action_head_type == 'droid_diffusion':
             from diffusers.schedulers.scheduling_ddim import DDIMScheduler
+            prediction_type = getattr(config, "diffusion_prediction_type", "epsilon")
+            if prediction_type not in ("epsilon", "sample"):
+                raise ValueError(f"Unsupported diffusion target {prediction_type}")
             from policy_heads.models import ConditionalUnet1D
             self.proj_to_action = nn.Identity()
             
@@ -65,7 +68,7 @@ class LlavaPythiaForCausalLM(GPTNeoXPreTrainedModel, LlavaMetaForCausalLM):
                     clip_sample=True,
                     set_alpha_to_one=True,
                     steps_offset=0,
-                    prediction_type='epsilon'
+                    prediction_type=prediction_type
                 )
             # restore the previous dtype
             finally:
@@ -184,6 +187,15 @@ class LlavaPythiaForCausalLM(GPTNeoXPreTrainedModel, LlavaMetaForCausalLM):
         )
         return_dict = return_dict if return_dict is not None else self.config.use_return_dict
 
+        split_pool = getattr(self.config, "ws20_stage_conditioning", False)
+        if split_pool:
+            # The single image placeholder expands into all three camera streams.
+            from llava_pythia.constants import IMAGE_TOKEN_INDEX
+            marker = input_ids.eq(IMAGE_TOKEN_INDEX)
+            if not marker.sum(1).eq(1).all() or images_r is None or images_top is None:
+                raise ValueError("WS20 requires three cameras and one image placeholder")
+            start = marker.long().argmax(1, keepdim=True)
+            prompt_length = input_ids.shape[1]
         input_ids, attention_mask, past_key_values, inputs_embeds, labels = self.prepare_inputs_labels_for_multimodal(
             input_ids, attention_mask, past_key_values, labels, images, images_r=images_r, images_top=images_top, visual_concat=self.visual_concat, states=states)
 
@@ -199,6 +211,15 @@ class LlavaPythiaForCausalLM(GPTNeoXPreTrainedModel, LlavaMetaForCausalLM):
         )
 
         hidden_states = outputs[0]
+        if split_pool:
+            # Keep the instruction suffix from being diluted by ~1700 image tokens.
+            pos = torch.arange(hidden_states.shape[1], device=hidden_states.device)[None]
+            end = start + hidden_states.shape[1] - prompt_length + 1
+            def pool(mask):
+                weights = (mask & attention_mask.bool()).float().unsqueeze(-1)
+                return (hidden_states.float() * weights).sum(1) / weights.sum(1).clamp_min(1)
+            hidden_states = torch.stack((pool((pos >= start) & (pos < end)),
+                                         pool(pos >= end)), dim=1).to(hidden_states.dtype)
 
         if self.head_type == 'fc':
             loss, logits = self.forward_fc_head(labels, actions, hidden_states, states)
@@ -351,8 +372,10 @@ class LlavaPythiaForCausalLM(GPTNeoXPreTrainedModel, LlavaMetaForCausalLM):
             timesteps, noise = timesteps.to(actions.device), noise.to(actions.device)
 
             # add noise to the clean actions according to the noise magnitude at each diffusion iteration
+            # diffusers 0.11 caches the input dtype. BF16 rounds alpha[0] to 1,
+            # causing a zero denominator in the final DDIM inference step.
             noisy_actions = torch.cat([self.noise_scheduler.add_noise(
-                actions, noise[i], timesteps)
+                actions.float(), noise[i].float(), timesteps)
                 for i in range(len(noise))], dim=0)  # [num_noise_samples * B, Ta, action_dim]
 
             noisy_actions = noisy_actions.to(dtype=actions.dtype)
@@ -363,34 +386,26 @@ class LlavaPythiaForCausalLM(GPTNeoXPreTrainedModel, LlavaMetaForCausalLM):
             is_pad = is_pad.repeat(num_noise_samples, 1)
             states = states.repeat(num_noise_samples,  1)
 
-            noise_pred = self.embed_out(noisy_actions, timesteps, global_cond=hidden_states, states=states)
-            noise = noise.view(noise.size(0) * noise.size(1), *noise.size()[2:])
-            loss = torch.nn.functional.mse_loss(noise_pred, noise, reduction='none')
+            prediction = self.embed_out(noisy_actions, timesteps, global_cond=hidden_states, states=states)
+            target = (actions.repeat(num_noise_samples, 1, 1)
+                      if self.noise_scheduler.config.prediction_type == "sample"
+                      else noise.flatten(0, 1))
+            loss = torch.nn.functional.mse_loss(prediction.float(), target.float(), reduction='none')
             loss = (loss * ~is_pad.unsqueeze(-1)).mean()
             return {'loss': loss}
         else:  # inference time
-            B = 1
-            Tp = self.num_queries
-            action_dim = self.action_dim
-
-            # initialize action from Guassian noise
-            noisy_action = torch.randn((B, Tp, action_dim)).cuda()
-
-            naction = noisy_action.to(dtype=hidden_states.dtype)
-            # init scheduler
+            # Preserve the legacy CPU random stream for reproducible evaluation.
+            naction = torch.randn(hidden_states.size(0), self.num_queries, self.action_dim).to(hidden_states)
             self.noise_scheduler.set_timesteps(self.num_inference_timesteps)
-
+            x0 = self.noise_scheduler.config.prediction_type == "sample"
             for k in self.noise_scheduler.timesteps:
-                # predict noise
-                noise_pred = self.embed_out(naction, k, global_cond=hidden_states, states=states)
-
-                # inverse diffusion step (remove noise)
+                prediction = self.embed_out(naction, k, global_cond=hidden_states, states=states)
+                # diffusers 0.11 needs epsilon re-derived from x0 for the DDIM direction.
                 naction = self.noise_scheduler.step(
-                    model_output=noise_pred,
-                    timestep=k,
-                    sample=naction
-                ).prev_sample
-
+                    model_output=prediction.float() if x0 else prediction,
+                    timestep=k, sample=naction.float() if x0 else naction,
+                    use_clipped_model_output=x0,
+                ).prev_sample.to(hidden_states.dtype)
             return naction
 
 

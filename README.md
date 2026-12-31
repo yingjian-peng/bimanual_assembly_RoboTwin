@@ -1,5 +1,7 @@
 # bimanual_assembly_RoboTwin
 
+[WS20 仿真窗口操作指南（鼠标、快捷键、碰撞排查）](RoboTwin/docs/WS20_SAPIEN操作指南.md)
+
 本工程基于 **RoboTwin 2.0** 和 **XPolicyLab** 的开源代码进行二次开发，面向双臂机器人协同装配研究。当前以 ALOHA AgileX 双臂抓瓶为基线任务，使用头部和左右腕部三路 RGB 图像及 14 维关节与夹爪目标训练 ACT。
 
 ## 项目来源与致谢
@@ -26,7 +28,7 @@
 | [dual_arm_model](dual_arm_model/) | UR3 与 UR3e 双臂平台第一版模型、MuJoCo 静态预览及实测校准方法，独立于 RoboTwin 抓瓶任务 |
 | [dual_arm_identification](dual_arm_identification/README.md) | WS20 双臂具身智能装配的系统标定、数据准备和仿真实机对齐，参见[后续工作清单](dual_arm_identification/TASKS.md) |
 | [RoboTwin](RoboTwin/) | 仿真环境、任务、专家数据采集与可视化 |
-| [XPolicyLab](XPolicyLab/) | 数据转换、策略训练与推理，保留 ACT、DP、SmolVLA、TinyVLA、Pi_05 和 demo_policy |
+| [XPolicyLab](XPolicyLab/) | 数据转换、策略训练与推理，保留 ACT、DP、SmolVLA、TinyVLA 和 Pi_05，另附[策略模板](XPolicyLab/templates/demo_policy/) |
 
 ## 当前基线
 

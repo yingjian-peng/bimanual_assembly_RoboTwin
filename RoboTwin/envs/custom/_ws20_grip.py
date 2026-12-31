@@ -11,6 +11,7 @@ Pose = sapien.Pose
 px = sapien.physx
 # 放大毫米级接触特征，保持 kg、s 不变。长度、力乘 S，惯量和扭矩乘 S²。
 S = 50.
+HEAD_CUTS = [-.0478, -.02801, -.02649, -.0195, -.0148, -.011, -.00919, -.008, -.00649, -.003]
 
 def _up(p):
     return Pose(p.p*S, p.q)
@@ -101,8 +102,24 @@ def _material(cfg):
                             cfg.get("restitution", 0.))
 
 
+def _finger_pieces(mesh, sign):
+    """PGI CAD 沿指长分割，防止整体凸包填平指根和指腹之间的空隙。"""
+    axis = [0, sign, 0]
+    for cut in (.006, .021001, .02271, .0475, .0485):
+        origin = [0, sign * cut, 0]
+        block = mesh.slice_plane(origin, -np.array(axis))
+        if cut == .021001:
+            # L 形安装座，分开横梁和立边。
+            for direction in (1, -1):
+                yield block.slice_plane([0, 0, sign * .007251], [0, 0, sign * direction])
+        else:
+            yield block
+        mesh = mesh.slice_plane(origin, axis)
+    yield mesh
+
+
 class Physics:
-    def __init__(self, parts, assignment, drivers, ws, fps):
+    def __init__(self, parts, assignment, drivers, ws, fps, *, rigid_fingers=False):
         original = px.get_scene_config()
         try:
             px.set_scene_config(gravity=[0,0,-9.81*S])
@@ -121,6 +138,7 @@ class Physics:
         self.elapsed = 0.
         self.stiffness = cfg["pad"]["stiffness_N_m"]
         self.normal = np.zeros(4)
+        self.rigid_normal = np.zeros(4)
         self.post_normal = np.zeros(2)
         self.tail_mass = np.concatenate([np.full(c["elements"], c["mass_per_m_kg"]*
                                      c["length_m"]/c["elements"]) for c in
@@ -136,17 +154,42 @@ class Physics:
                 self._head(name, clip, ws[name]["connector"], tmp)
                 self._holder(name, clip, holder_mat, tmp)
                 drivers[side] = SimDHGripper(cfg["gripper"])
+            if rigid_fingers:
+                # 4/8 为指体与接插件专用配对。保留头部原来的胶垫、桌面与支座接触。
+                for head in self.heads.values():
+                    for shape in head.collision_shapes:
+                        group, mask, ignore, ident = shape.collision_groups
+                        shape.set_collision_groups([group | 8, mask | 4, ignore, ident])
+            self._build_fingers(cfg, rigid_fingers, tmp)
+
+    def _build_fingers(self, cfg, rigid_fingers, tmp):
         mat = _material(cfg["pad"])
-        for i, pad in enumerate(parts.pads.entities.values()):
-            driver = list(drivers.values())[i//2]
+        for i, pad in enumerate(self.parts.pads.entities.values()):
+            driver = list(self.drivers.values())[i//2]
             base = self.scene.create_actor_builder()
             base.set_initial_pose(_up(pad.pose))
             anchor = base.build_kinematic().find_component_by_type(px.PhysxRigidDynamicComponent)
             b = self.scene.create_actor_builder()
-            b.add_box_collision(half_size=parts.pads.half_size*S, material=mat)
+            b.add_box_collision(half_size=self.parts.pads.half_size*S, material=mat)
+            if rigid_fingers:
+                # 胶垫系和指体系同向。局部变换直接取 CAD 装配偏移，避免世界坐标舍入。
+                link = self.parts.pads.links[i]
+                mesh, local = _mesh(link.entity)
+                relative = Pose(-self.parts.pads.local[i]) * local
+                sign = 1 if "_up_" in link.name else -1
+                _convex(b, _finger_pieces(mesh, sign), relative,
+                        _material(cfg["rigid_finger"]), tmp)
+            # 沿用原有驱动等效质量，不重复叠加 CAD 的质量。
             b.set_mass_and_inertia(.04, Pose(), np.array([4e-6, 2e-6, 3e-6])*S**2)
             b.set_initial_pose(_up(pad.pose))
             finger = b.build(name=f"pad{i}").find_component_by_type(px.PhysxRigidDynamicComponent)
+            if rigid_fingers and len(finger.collision_shapes) != 8:
+                raise RuntimeError(f"{link.name} 指体凸分块加载不完整")
+            if rigid_fingers:
+                # 凸分块仅用于指体与头部。安装座近似凸包不能参与同夹爪自碰撞。
+                for shape in finger.collision_shapes:
+                    if isinstance(shape, px.PhysxCollisionShapeConvexMesh):
+                        shape.set_collision_groups([4, 8, 0, 0])
             finger.disable_gravity = True
             _settings(finger, self.offset)
             joint = self.scene.create_drive(anchor, Pose(), finger, Pose())
@@ -162,8 +205,7 @@ class Physics:
     def _head(self, name, clip, cfg, tmp):
         b = self.scene.create_actor_builder()
         mesh, local = _mesh(clip.connector)
-        cuts = [-.0478, -.02801, -.02649, -.0195, -.0148, -.011, -.00919, -.008, -.00649, -.003]
-        _convex(b, _bands(mesh, cuts), local, px.PhysxMaterial(0, 0, 0), tmp)
+        _convex(b, _bands(mesh, HEAD_CUTS), local, px.PhysxMaterial(0, 0, 0), tmp)
         b.set_mass_and_inertia(cfg["mass_kg"], Pose(np.array(cfg["com_m"])*S), np.array(cfg["inertia_kg_m2"])*S**2)
         b.set_initial_pose(_up(clip.connector.pose))
         body = b.build(name=name).find_component_by_type(px.PhysxRigidDynamicComponent)
@@ -217,6 +259,7 @@ class Physics:
             n = supported[0]+1 if supported.size else len(self.tail_mass)
             loads[name] = (self.tail_mass[:n].sum(), cable.base)
         self.normal.fill(0)
+        self.rigid_normal.fill(0)
         self.post_normal.fill(0)
         for step in range(self.steps):
             if closing:
@@ -236,13 +279,17 @@ class Physics:
             self.scene.step()
             for contact in self.scene.get_contacts():
                 a,b = (c.entity.name for c in contact.bodies)
+                finger_idx = 1 if a in self.heads else 0
                 if a in self.heads:
                     a,b = b,a
                 if b not in self.heads:
                     continue
                 for pt in contact.points:
                     if a.startswith("pad"):
-                        self.normal[int(a[-1])] += abs(pt.impulse @ pt.normal)/self.steps/self.dt/S
+                        force = abs(pt.impulse @ pt.normal)/self.steps/self.dt/S
+                        self.normal[int(a[-1])] += force
+                        if isinstance(contact.shapes[finger_idx], px.PhysxCollisionShapeConvexMesh):
+                            self.rigid_normal[int(a[-1])] += force
                     elif "_post" in a:
                         self.post_normal[list(self.heads).index(b)] += abs(pt.impulse @ pt.normal)/self.steps/self.dt/S
         q = np.array([-joint.relative_pose.p[0]/S for _,_,joint,_ in self.fingers])

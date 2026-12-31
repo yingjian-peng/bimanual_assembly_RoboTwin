@@ -60,6 +60,8 @@ class AdapterDeployTests(unittest.TestCase):
         # Load deploy.py directly: some adapter package initializers also import model weights.
         cls.loops = {p.parent.name: runpy.run_path(str(p))
                      for p in sorted(POLICIES.glob("*/deploy.py"))}
+        template = POLICIES.parent / "templates" / "demo_policy" / "deploy.py"
+        cls.loops["demo_policy"] = runpy.run_path(str(template))
 
     def test_empty_single_chunk_cannot_repoll_or_step(self):
         for name, module in self.loops.items():

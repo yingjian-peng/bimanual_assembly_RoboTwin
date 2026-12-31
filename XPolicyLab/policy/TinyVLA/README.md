@@ -1,5 +1,7 @@
 # TinyVLA
 
+[WS20 双臂抓取 · 六阶段语言指令与仿真状态机](README_WS20.md)
+
 **Contributor:** RoboDojo Team | **Paper:** TinyVLA: Towards Fast, Data-Efficient Vision-Language-Action Models for Robotic Manipulation | **arXiv:** https://arxiv.org/abs/2409.12514 | **Original code:** https://github.com/liyaxuanliyaxuan/TinyVLA
 
 `TinyVLA` adapts the TinyVLA fast, data-efficient vision-language-action model to XPolicyLab/RoboDojo. Integration scripts live at this directory level; the vendored upstream implementation lives in `tinyvla/`.

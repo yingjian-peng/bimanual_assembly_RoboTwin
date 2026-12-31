@@ -8,10 +8,17 @@ Shared conventions — argument meanings, checkpoint naming, split-machine deplo
 
 ## Installation
 
-Installs XPolicyLab in editable mode so the policy server can import `XPolicyLab.policy.demo_policy` and the websocket modules:
+Create a working copy from the repository root before running the launchers.
+The commands below use `ExamplePolicy` as the new policy name.
 
 ```bash
-cd XPolicyLab/policy/demo_policy
+bash XPolicyLab/scripts/create_policy.sh ExamplePolicy
+```
+
+Installs XPolicyLab in editable mode so the policy server can import `XPolicyLab.policy.ExamplePolicy` and the websocket modules:
+
+```bash
+cd XPolicyLab/policy/ExamplePolicy
 bash install.sh
 conda activate <policy_env>  # e.g. demo-policy
 ```
@@ -43,7 +50,7 @@ bash train.sh RoboDojo cotrain arx_x5 joint 0 0
 ## Evaluation
 
 ```bash
-cd XPolicyLab/policy/demo_policy
+cd XPolicyLab/policy/ExamplePolicy
 bash eval.sh <bench_name> <task_name> <ckpt_name> <env_cfg_type> <action_type> <seed> \
   <policy_gpu_id> <env_gpu_id> <policy_conda_env> <eval_env_conda_env>
 

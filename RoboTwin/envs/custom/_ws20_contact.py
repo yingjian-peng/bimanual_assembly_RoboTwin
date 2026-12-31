@@ -35,6 +35,7 @@ class MeshCheck:
     """对回放采样点执行原始视觉三角网格相交查询，跳过装配相邻件。"""
 
     def __init__(self, robot, parts, assignment, stages, fps):
+        self.failure_pairs = []
         self.stages = stages
         self.dt = 1 / fps
         self.entities = {link.name: link.entity for link in robot.links
@@ -156,12 +157,14 @@ class MeshCheck:
 
     def _cable_conflict(self, cable, hits, reason):
         contacts = [(a, b) for a, b in hits if self.cable_map[a][0] is cable]
+        self.failure_pairs = contacts
         sides = {self.arm_side.get(b) for _, b in contacts}
         if len(sides) == 1 and None not in sides:
             return WristConflict(f"{reason} {contacts}", sides.pop())
         return ValueError(f"{reason} {contacts}")
 
     def verify(self, stage, cfg, previous):
+        self.failure_pairs = []
         self.update()
         planes = {}
         touched = set()
@@ -176,6 +179,7 @@ class MeshCheck:
             if not hits:
                 break
             if iteration == max_corrections:
+                self.failure_pairs = hits
                 raise ValueError(f"{self.stages[stage]} 线缆接触修正 {max_corrections} 次后仍有穿透 {hits}")
             changed = {}  # 按网格命中顺序处理，避免两侧同时推挤时随机选择先报错的一侧。
             for a,b in hits:
@@ -185,6 +189,7 @@ class MeshCheck:
                 fixture = b.startswith("base_") or "_holder" in b
                 table_contact |= b == "base_desk_link" and i > cable.sleeve_end
                 if stage == 0 or (stage == 4 and "_pgi_" not in b and not fixture):
+                    self.failure_pairs = [(a, b)]
                     raise ValueError(f"{self.stages[stage]} 线缆与 {b} 干涉")
                 if not fixture and stage < 4 and sum(c.lengths[j] for c,j in touched if c is cable) > cfg["light_contact_m"]+1e-8:
                     raise self._cable_conflict(cable, hits, f"{self.stages[stage]} 接触范围过大")
@@ -198,6 +203,7 @@ class MeshCheck:
                 try:
                     c.update(self.dt, planes[c])
                 except ValueError as exc:
+                    self.failure_pairs = hits
                     raise ValueError(f"{self.stages[stage]} {hits} 接触求解失败 {exc}") from exc
                 if stage < 4:
                     displacement = np.max(np.linalg.norm(c.nodes - free[c], axis=1))
@@ -212,22 +218,28 @@ class MeshCheck:
             self.contact_frames += 1
         for a, b in self.grips:
             if self.hit(a,b):
+                self.failure_pairs = [(a, b)]
                 raise ValueError(f"刚性指体与金属头相交: {a}")
         for a,b in self.pad_grips:
             if stage < 3 and self.hit(a,b):
+                self.failure_pairs = [(a, b)]
                 raise ValueError(f"闭合前胶垫与金属头相交: {a}")
             if stage in (1,2) and fcl.distance(self.mesh[a][0], self.mesh[b][0]).min_distance < cfg["approach_clearance_m"]:
+                self.failure_pairs = [(a, b)]
                 raise ValueError(f"接近时胶垫间隙不足: {a}")
         for a, b in rigid:
             if self.hit(a, b):
+                self.failure_pairs = [(a, b)]
                 msg = f"{self.stages[stage]} 干涉: {a} / {b}"
                 side = self.arm_side.get(a)
                 if side and side == self.arm_side.get(b):
                     raise WristConflict(msg, side, rigid=True)
+                self.failure_pairs = [(a, b)]
                 raise ValueError(msg)
         if stage == 5:
             for a, b in self.seated:
                 if self.hit(a, b):
+                    self.failure_pairs = [(a, b)]
                     raise ValueError(f"回程工件与支撑座干涉: {a} / {b}")
         if stage in (4, 5):
             self.last_obstacle_poses = {

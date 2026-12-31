@@ -29,7 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from client_server.ws.model_server import PolicyServer, PolicyServerConfig
-from XPolicyLab.policy.demo_policy.model import Model
+from XPolicyLab import policy
+from XPolicyLab.templates.demo_policy.model import Model
 from XPolicyLab.utils import debug_env_client, process_data
 
 
@@ -61,7 +62,9 @@ class DebugClosedLoopTests(unittest.IsolatedAsyncioTestCase):
             # workspace; never create or alter the user's sibling env_cfg tree.
             fixture_module = workspace / "XPolicyLab" / "utils" / "process_data.py"
             fixture_module.parent.mkdir(parents=True)
-            with patch.object(process_data, "__file__", str(fixture_module)):
+            # Let the debug client's dynamic policy import find the template only during this test.
+            with patch.object(process_data, "__file__", str(fixture_module)), \
+                    patch.object(policy, "__path__", [str(ROOT / "templates")]):
                 for robot, action_type, encoded, batch in itertools.product(
                     robots, ("joint", "ee"), (False, True), (False, True)
                 ):

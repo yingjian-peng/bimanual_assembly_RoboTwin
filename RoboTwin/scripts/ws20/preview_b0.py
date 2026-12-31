@@ -55,6 +55,7 @@ def main():
     mode.add_argument("--wrist", action="store_true", help="Inspect the open right wrist alone")
     mode.add_argument("--grasp", action="store_true", help="双臂六阶段抓取与带件回程预览")
     mode.add_argument("--pull-test", action="store_true", help="执行 WS20 独立提起与放回试验")
+    parser.add_argument("--no-preview", action="store_true", help="录制 HDF5 时跳过拼接视频")
     parser.add_argument("--record", type=Path, help="保存通过检查的示范和三视角预览视频的目录")
     parser.add_argument("--showcase", type=Path, help="独立正面机位的 MP4 路径，1080p、30 FPS")
     args = parser.parse_args()

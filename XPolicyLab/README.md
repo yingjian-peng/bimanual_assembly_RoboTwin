@@ -1,6 +1,8 @@
 # 双臂装配项目的策略训练与推理
 
-[返回工程首页](../README.md) · [仿真与数据采集](../RoboTwin/README.md)
+[返回工程首页](../README.md) · [五种机器人策略学习与工业复现指南](policy_guides/README.md) · [仿真与数据采集](../RoboTwin/README.md)
+
+**WS20 双臂抓取操作指南**　[ACT](policy/ACT/README_WS20.md) · [Diffusion Policy](policy/DP/README_WS20.md) · [TinyVLA](policy/TinyVLA/README_WS20.md)
 
 本项目将仿真和策略分开维护。RoboTwin 负责创建场景、执行专家动作、记录示范和判断任务是否成功。XPolicyLab 负责将示范转换成训练数据、训练策略，并在评估时根据观测预测动作。
 
@@ -56,9 +58,9 @@ bash train_demo.sh demo_test pick_dual_bottles aloha_agilex joint 0 0
 
 保留的策略包括 [ACT](policy/ACT/)、[DP](policy/DP/)、[SmolVLA](policy/SmolVLA/)、[TinyVLA](policy/TinyVLA/) 和 [Pi_05](policy/Pi_05/)。目前仅用 ACT 验证了抓瓶流程。
 
-开发新策略时，从 [自研策略模板](policy/demo_policy/) 开始。
+开发新策略时，从 [自研策略模板](templates/demo_policy/) 开始。
 
-1. 在本目录运行 `bash scripts/create_policy.sh 新策略名`，使用尚不存在的目录名。
+1. 在本目录运行 `bash scripts/create_policy.sh 新策略名`，脚本会在 `policy/` 下创建新目录并自动填写 `deploy.yml` 中的策略名。已有目录不会被覆盖。
 2. 按 [模型基类](model_template.py) 实现观测更新、动作预测和重置接口。让 `deploy.yml` 中的 `policy_name` 与目录名一致。
 3. 离线读取图像时使用 `decode_image_bit`。服务传给模型的图像已经是 RGB，避免重复交换颜色通道。
 4. 新增机器人时，核对[仿真机器人配置](../RoboTwin/env_cfg/robot/_robot_info.json)和[训练维度配置](utils/robot/_robot_info.json)。先验证动作维度、相机顺序和回合重置，再进入仿真评估。
@@ -70,10 +72,16 @@ bash train_demo.sh demo_test pick_dual_bottles aloha_agilex joint 0 0
 | 文件位置 | 管理方式 |
 | --- | --- |
 | `policy/` 下的源码、训练脚本和部署配置 | 纳入 Git |
-| `scripts/`、`utils/`、`client_server/`、`tests/` | 纳入 Git |
+| `templates/`、`scripts/`、`utils/`、`client_server/`、`tests/` | 纳入 Git |
 | `RoboTwin/data/` 下的示范、`RoboTwin/eval_result/` 下的评估结果 | 本机保存 |
 | `policy/ACT/processed_data/`、`policy/ACT/TASK_CONFIGS.json` | 本机保存 |
-| `policy/ACT/checkpoints/` 下的权重、统计量、日志和曲线 | 本机保存 |
+| `policy/DP/data/`、`policy/TinyVLA/data/` 下的转换数据和阶段索引 | 本机生成，不提交 |
+| ACT、DP、TinyVLA 各自的 `checkpoints/` | 本机保存预训练模型、训练断点、归一化统计量、曲线、诊断 CSV 和评估报告 |
+| 各策略的 `README_WS20.md`、依赖清单和 `policy_guides/` | 纳入 Git，记录复现命令和关键结果 |
+
+新克隆的仓库不包含示范和权重。训练前按 [RoboTwin 说明](../RoboTwin/README.md) 采集 HDF5 或复制已有批次。直接评估时，请在本机恢复对应实验目录并检查数据路径。TinyVLA 的预训练目录可能是符号链接，迁移时需要一并复制目标文件。
+
+三个闭环入口共用 RoboTwin 的相机显示和碰撞检查。TinyVLA 还调用 DP 的仿真脚本。提交涉及这些接口的修改时，一并核对 `RoboTwin/scripts/ws20/ws20_frames.py`、`RoboTwin/envs/custom/_ws20_contact.py`、`RoboTwin/envs/custom/_ws20_grip.py` 与 `RoboTwin/assets/custom/b0/ws20.json`。提交前用 `git diff --cached --stat` 核对范围。
 
 其他策略如需 LeRobot 数据，可参考 [2.1 版转换工具](scripts/transform_lerobot_v21_format.py)和 [3.0 版转换工具](scripts/transform_lerobot_v30_format.py)。使用前核对目标策略要求的版本、相机字段和输入路径。ACT 抓瓶实验直接使用转换后的 HDF5 数据。
 

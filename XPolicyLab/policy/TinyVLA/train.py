@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 if str(POLICY_DIR / "tinyvla") not in sys.path:
     sys.path.append(str(POLICY_DIR / "tinyvla"))
+sys.path.insert(0, str(POLICY_DIR / "tinyvla" / "llava-pythia"))
 
 from XPolicyLab.utils.process_data import get_robot_action_dim_info  # noqa: E402
 
@@ -84,14 +86,27 @@ def parse_wrapper_args(argv):
 def patch_tinyvla(wrapper_args):
     import train_tinyvla
 
-    robot_action_dim_info = get_robot_action_dim_info(wrapper_args.xpl_env_cfg_type)
-    action_dim = sum(robot_action_dim_info["arm_dim"]) + sum(robot_action_dim_info["ee_dim"])
+    ws20 = wrapper_args.xpl_bench_name == "ws20"
+    if ws20:
+        from ws20_stages import DATA, load_ws20, configure_ws20
+        if wrapper_args.xpl_env_cfg_type != "b0" or wrapper_args.xpl_action_type != "joint":
+            raise ValueError("WS20 仅支持 b0 joint")
+        train_tinyvla.load_data = load_ws20
+        action_dim = 14
+    else:
+        robot_action_dim_info = get_robot_action_dim_info(wrapper_args.xpl_env_cfg_type)
+        action_dim = sum(robot_action_dim_info["arm_dim"]) + sum(robot_action_dim_info["ee_dim"])
 
     ckpt_setting = (
         f"{wrapper_args.xpl_bench_name}-{wrapper_args.xpl_ckpt_name}"
         f"-{wrapper_args.xpl_env_cfg_type}-{wrapper_args.xpl_action_type}"
     )
-    data_dir = POLICY_DIR / "data" / ckpt_setting
+    data_dir = DATA if ws20 else POLICY_DIR / "data" / ckpt_setting
+
+    if ws20 and "WS20_OVERFIT_EPISODE" in os.environ:
+        data_dir = Path(os.environ["WS20_OVERFIT_EPISODE"])
+        if not data_dir.is_file() or not wrapper_args.xpl_ckpt_name.startswith("overfit_"):
+            raise ValueError("单轨迹训练需要独立的 overfit_ 实验和一个 HDF5 文件")
 
     train_tinyvla.TASK_CONFIGS[wrapper_args.xpl_ckpt_name] = {
         "dataset_dir": [str(data_dir)],
@@ -114,12 +129,18 @@ def patch_tinyvla(wrapper_args):
         action_args.state_dim = action_dim
         config.action_dim = action_dim
         config.state_dim = action_dim
+        if ws20:
+            configure_ws20(config, os.getenv("WS20_PREDICTION", "x0"),
+                           os.getenv("WS20_CONDITIONING", "stage"))
+            action_args.state_dim = config.state_dim
+            action_args.ws20_stage_conditioning = config.ws20_stage_conditioning
+            print("WS20", config.diffusion_prediction_type, "condition dim", config.state_dim)
         return model_args, data_args, training_args, action_args, config, bnb
 
     train_tinyvla.parse_pythia = parse_pythia_with_xpolicylab_dims
     print(
         f"\n[XPolicyLab->TinyVLA] data_dir={data_dir} | "
-        f"action_dim={action_dim} | image=640x480\n"
+        f"action_dim={action_dim} | image={'320x180' if ws20 else '640x480'}\n"
     )
     return train_tinyvla
 
@@ -158,6 +179,9 @@ def main():
     model_args, data_args, training_args, action_args, llava_pythia_config, bnb = (
         train_tinyvla.parse_pythia()
     )
+    if args.xpl_bench_name == "ws20" and training_args.gradient_checkpointing:
+        # Keep LoRA gradients when the vision encoder receives frozen inputs.
+        training_args.gradient_checkpointing_kwargs = {"use_reentrant": False}
     train_tinyvla.main(
         config={
             "model_args": model_args,

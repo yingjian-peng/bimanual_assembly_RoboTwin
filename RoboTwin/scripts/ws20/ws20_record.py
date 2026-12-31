@@ -36,9 +36,11 @@ def record(scene, robot, cameras, moving, frames, folder, args):
     n = len(frames)-1
     with TemporaryDirectory(dir=folder) as tmp:
         path = Path(tmp)
-        video = cv2.VideoWriter(str(path / "preview.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), CAMERA_FPS, (1440, 270))
-        if not video.isOpened():
-            raise RuntimeError("无法打开 MP4 编码器")
+        video = None
+        if not args.no_preview:
+            video = cv2.VideoWriter(str(path / "preview.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), CAMERA_FPS, (1440, 270))
+            if not video.isOpened():
+                raise RuntimeError("无法打开 MP4 编码器")
         try:
             with h5py.File(path / f"{dest.name}.hdf5", "w") as f:
                 f.attrs.update(task="ws20_grasp", sim=True, fps=CAMERA_FPS, action_alignment="next_state",
@@ -65,9 +67,12 @@ def record(scene, robot, cameras, moving, frames, folder, args):
                             raise ValueError(f"{name} 第 {i} 帧无效")
                         rgb = (np.clip(rgb, 0, 1)*255).astype(np.uint8)
                         stream[i] = np.frombuffer(encode_image_bit(rgb), dtype=np.uint8)
-                        views.append(cv2.resize(rgb, (480, 270)))
-                    video.write(cv2.cvtColor(np.hstack(views), cv2.COLOR_RGB2BGR))
+                        if video is not None:
+                            views.append(cv2.resize(rgb, (480, 270)))
+                    if video is not None:
+                        video.write(cv2.cvtColor(np.hstack(views), cv2.COLOR_RGB2BGR))
         finally:
-            video.release()
+            if video is not None:
+                video.release()
         path.rename(dest)
     print(f"已保存 {n} 组三路图像、状态和动作至 {dest}")

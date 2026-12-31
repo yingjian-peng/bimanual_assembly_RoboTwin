@@ -1,5 +1,7 @@
 # WS20 双臂仿真与专家数据采集
 
+[WS20 仿真窗口操作指南（鼠标、快捷键、碰撞排查）](docs/WS20_SAPIEN操作指南.md)
+
 [工程首页](../README.md) · [文件结构](#文件结构) · [抓取流程](#双臂抓取与带件回程) · [批量采集与 ACT 试训](#ws20-双臂抓取回程与-act-试训) · [官方任务与抓瓶基线](docs/official.md)
 
 当前任务是让左侧 UR3 抓取公头，右侧 UR3e 抓取母头，双臂提升后带件回到默认位姿。仿真轨迹以 30 Hz 更新，三路相机和专家数据以 15 Hz 采样。当前流程止于带件回程，插接和真机闭环仍待验证。
@@ -39,7 +41,7 @@ scripts/ws20/collect_ws20.sh                 批量模式按种子调用下方�
         └── episode_XXXXXXX.hdf5            由 ../XPolicyLab/policy/ACT/train_ws20.py 读取
 ```
 
-批采示例将数据写入 `data/ws20_15hz/grasp/seed_<种子>/`。每个种子目录下有 `collect.log`，成功轨迹的 `episode_XXXXXXX/` 中有 HDF5 和三视角 `preview.mp4`。输出目录由命令指定。相机采样率变更时，同步检查 ACT 的 `FPS`、`CHUNK` 和训练数据目录。
+批采示例将数据写入 `data/ws20_15hz/<年月日>_<时分秒>_grasp_<计划采集次数>/seed_<种子>/`。每个种子目录下有 `collect.log`，成功轨迹的 `episode_XXXXXXX/` 中有 HDF5 和可选的三视角 `preview.mp4`。首个参数指定父目录。批次名使用北京时间，例如 `20261230_174804_grasp_10` 表示计划采集 10 次，实际成功条数以结束时的统计为准。相机采样率变更时，同步检查 ACT 的 `FPS`、`CHUNK` 和训练数据目录。
 
 **整理文件时保留这几个边界。** `data/` 下还有两个 Python 工具，`assets/` 下也有自定义场景源码。官方任务使用的 `env_cfg/`、`description/`、`assets/embodiments/` 和 `assets/objects/` 与 WS20 分开管理。共享模型和 ACT 代码分别位于与 `RoboTwin/` 同级的 `dual_arm_model/` 和 `XPolicyLab/` 中，单独复制 `RoboTwin/` 会缺少依赖。
 
@@ -153,15 +155,27 @@ python scripts/ws20/preview_b0.py --grasp --cable-seed 357 --check --record data
 ```bash
 conda activate RoboTwin
 export PYTHONNOUSERSITE=1 OMP_NUM_THREADS=2
-bash RoboTwin/scripts/ws20/collect_ws20.sh RoboTwin/data/ws20_15hz/grasp 2 106 126 357 665
-python XPolicyLab/policy/ACT/train_ws20.py RoboTwin/data/ws20_15hz/grasp \
+bash RoboTwin/scripts/ws20/collect_ws20.sh RoboTwin/data/ws20_15hz 2 106 126 357 665
+python XPolicyLab/policy/ACT/train_ws20.py RoboTwin/data/ws20_15hz/20261230_174804_grasp_5 \
   XPolicyLab/policy/ACT/checkpoints/ws20_grasp_15hz_trial --epochs 30 --batch 8
 ```
 
-- [批采脚本](scripts/ws20/collect_ws20.sh) 使用 `--grasp --check`，执行抓取、提升、携带工件返回默认臂姿并保持一秒。按种子保存日志、三视角视频和 HDF5。重跑时跳过已录制的种子，请使用新目录，避免混入旧数据。
+- [批采脚本](scripts/ws20/collect_ws20.sh) 使用 `--grasp --check`，执行抓取、提升、携带工件返回默认臂姿并保持一秒。按种子保存日志和 HDF5，批采默认不生成视频，设置 `WS20_NO_PREVIEW=0` 可另存三视角预览视频。每次运行新建批次目录，训练时将示例路径替换为批采打印的实际目录。
 - [训练入口](../XPolicyLab/policy/ACT/train_ws20.py) 读取 15 Hz 数据，请与旧的 30 Hz 数据分目录存放。仅使用标记为 `ws20_grasp` 且阶段编号依次覆盖 0–5 的仿真 HDF5。按头、左腕、右腕顺序将 RGB 等比缩至 320×180。14 维向量按左臂六关节、左爪、右臂六关节、右爪排列。夹爪标签来自仿真反馈，不能直接用作实机闭合指令。
 - 至少需要两个不同摆放种子。按数值排序，最大的约 20% 种子留作验证，至少一个。仅用训练集计算归一化统计量。默认每隔 5 帧取一个起点，预测连续 15 帧（1 秒）的绝对目标。试训把选中的图像缓存在内存中。
 - 训练输出目录须为新目录。`run.json` 记录划分和参数，`metrics.csv`、`loss_curves.png` 记录损失，`policy_best.ckpt` 按验证总损失选择。重新载入后仅输入当前图像与状态，`offline.json` 对比 ACT 和保持当前姿态的整段平均绝对误差。离线误差不能据此换算为闭环抓取成功率。
+
+#### 仅采集 ACT 所需数据
+
+在仓库根目录激活 RoboTwin 环境后，使用以下命令跳过预览视频。单次录制也可以在 `--record` 后的目录参数之外加上 `--no-preview`。
+
+```bash
+PYTHONNOUSERSITE=1 WS20_NO_PREVIEW=1 bash RoboTwin/scripts/ws20/collect_ws20.sh RoboTwin/data/ws20_15hz 2 106 126 665
+```
+
+`PYTHONNOUSERSITE=1` 避免用户目录的包覆盖环境内的 NumPy。关闭预览仅省去拼接和 MP4 编码，HDF5 仍包含三路 JPEG、时间戳、阶段和关节数据。ACT 递归读取指定目录下的 `episode_*/episode_*.hdf5`，无需视频或 CSV。若合并使用 `single/` 和带时间戳的批次目录，可将两者的父目录作为训练输入，先检查种子没有重复且任务版本一致。
+
+每个文件的 `state/` 和 `action/` 下都有 `left_arm_joint_states`、`left_ee_joint_states`、`right_arm_joint_states`、`right_ee_joint_states` 四个数组。按此顺序拼接后每行 14 维，臂关节单位为 rad，夹爪为归一化开度。动作标签来自下一采样时刻的仿真状态。训练脚本按 `--stride` 抽取窗口，将缩放后的三路图像缓存在内存中。增大步长可降低内存占用，同时减少训练样本数。
 
 ### WS20 三支柱弹性卡扣
 

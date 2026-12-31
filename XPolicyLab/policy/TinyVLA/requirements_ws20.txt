@@ -1,0 +1,10 @@
+# 增量安装到 RoboTwin_DP 的克隆环境。保留已有 PyTorch、CUDA 和 NumPy。
+huggingface-hub==0.25.2
+transformers==4.37.1
+tokenizers==0.15.0
+accelerate==0.27.2
+peft==0.8.2
+safetensors==0.8.0
+tensorboard==2.20.0
+sentencepiece==0.2.0
+deepspeed==0.18.3

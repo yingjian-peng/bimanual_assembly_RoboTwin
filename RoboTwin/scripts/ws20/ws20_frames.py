@@ -17,7 +17,8 @@ from scripts.ws20.showcase import front_pose
 class CameraViews(Plugin):
     """直接显示三台仿真相机的 GPU 彩色图像。"""
 
-    def __init__(self, cameras):
+    def __init__(self, cameras, *, external_capture=False):
+        self.external_capture = external_capture
         self.views = []
         self.frame_index = None
         self.last_sample = None
@@ -38,22 +39,32 @@ class CameraViews(Plugin):
             unit = max(1, min((width // 5 - 20) // 16, ((height - 4 * gap) // 3 - 48) // 9))
             w, h = 16 * unit + 20, 9 * unit + 48
             for i, (_, picture, window) in enumerate(self.views):
+                # ImGui 会优先恢复同名窗口的历史位置。分离 ACT 与专家预览的布局。
+                if self.external_capture:
+                    window.Id(f"ws20_act_{width}x{height}_{i}")
                 window.Pos(width - w - gap, gap + i * (h + gap)).Size(w, h)
                 picture.Size(16 * unit, 9 * unit)
+        # 闭环推理已在 observe() 中曝光，直接显示同一帧的 GPU 纹理。
+        if not self.external_capture and not self._capture_due():
+            return
+        for camera, picture, _ in self.views:
+            if not self.external_capture:
+                camera.take_picture()
+            picture.Picture(camera._internal_renderer, "Color")
+
+    def _capture_due(self):
         # 回放跟随轨迹时钟，暂停时复用上次图像。自由预览按墙钟限频。
         if self.frame_index is not None:
             sample = self.frame_index // CAMERA_STRIDE
             if sample == self.last_sample:
-                return
+                return False
             self.last_sample = sample
         else:
             now = time.monotonic()
             if now < self.next_capture:
-                return
+                return False
             self.next_capture = now + 1 / CAMERA_FPS
-        for camera, picture, _ in self.views:
-            camera.take_picture()
-            picture.Picture(camera._internal_renderer, "Color")
+        return True
 
     def get_ui_windows(self):
         return [window for _, _, window in self.views]

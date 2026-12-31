@@ -324,9 +324,8 @@ class LLaVAPythiaTrainer(Trainer):
                         "weight_decay": 0.0,
                     },
                 ]
-            # for each in optimizer_grouped_parameters:
-            assert len(optimizer_grouped_parameters[1][
-                           'params']) == 0, f"{optimizer_grouped_parameters[1]['params']} should be empty!!!!!"
+            # DeepSpeed drops empty groups. Filter before the scheduler records base LRs.
+            optimizer_grouped_parameters = [g for g in optimizer_grouped_parameters if g["params"]]
             optimizer_cls, optimizer_kwargs = Trainer.get_optimizer_cls_and_kwargs(self.args)
 
             self.optimizer = optimizer_cls(optimizer_grouped_parameters, **optimizer_kwargs)

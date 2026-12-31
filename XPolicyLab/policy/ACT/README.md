@@ -1,5 +1,7 @@
 # ACT
 
+[WS20 双臂抓取操作指南](README_WS20.md)
+
 **Contributor:** RoboDojo Team | **Paper:** Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware | **arXiv:** https://arxiv.org/abs/2304.13705 | **Original code:** https://github.com/tonyzhaozh/act
 
 `ACT` adapts Action Chunking with Transformers (ACT) to XPolicyLab/RoboDojo. The upstream implementation is vendored at this directory level (`imitate_episodes.py`, `constants.py`, `utils.py`), with the DETR-based model code in `detr/`.
